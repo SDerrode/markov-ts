@@ -591,6 +591,7 @@ def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[
     fig, axes = fg._figure(1, 2, height=3.4, width=11.0)
     a0, a1 = axes[0]
     names = list(spl.NAMES)
+    pname = "delta" if (famille == "classique" and regime == "C") else spl.REGIMES[regime]["parametre"]
     if len(values) == 1:
         rows = tables[values[0]]
         x = np.arange(len(names))
@@ -604,7 +605,7 @@ def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[
         a1.bar(x - 0.2, ab, 0.4, color=fg.PALETTE[5], label="abandons")
         a1.bar(x + 0.2, ind, 0.4, color=fg.PALETTE[3], label="covariance indéfinie")
         a1.set_xticks(x, names)
-        sub = f"{spl.REGIMES[regime]['parametre']} = {values[0]:g}"
+        sub = f"{pname} = {values[0]:g}"
     else:
         lx = np.log10(values)
         for i, n in enumerate(names):
@@ -613,8 +614,8 @@ def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[
             a1.plot(lx, [tables[v][i]["abandons"] + tables[v][i]["covariance_indefinie"] for v in values], "o-",
                     color=fg.PALETTE[i], label=n)
         for ax in (a0, a1):
-            ax.set_xlabel(f"log10({spl.REGIMES[regime]['parametre']})")
-        sub = f"{spl.REGIMES[regime]['parametre']} = " + ", ".join(f"{v:g}" for v in values)
+            ax.set_xlabel(f"log10({pname})")
+        sub = f"{pname} = " + ", ".join(f"{v:g}" for v in values)
     a0.set_yscale("log")
     a0.set_ylabel("erreur relative de covariance")
     a0.set_title("Erreur de covariance (modèles qui ont tourné)" + (" — médiane" if len(values) > 1 else ""), fontsize=10, loc="left")
@@ -633,8 +634,8 @@ def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[
 SPL_CLASSIQUE = {
     "D": "loi a priori large : P0 = s I",
     "S": "bruit d'état évanescent : Q -> epsilon Q",
-    "C": "mesures presque sans bruit : Rv -> delta Rv (la corrélation canonique des bruits de la forme couple tend vers 1) ; "
-         "le paramètre affiché « 1-c » est ici delta",
+    "C": "mesures presque sans bruit : Rv -> delta Rv (la corrélation canonique des bruits de la forme couple tend vers 1, "
+         "mais le paramètre est delta, pas 1 - c)",
     "U": "pôles proches du cercle unité : F -> (rho / rho(F)) F",
 }
 
@@ -686,8 +687,9 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
         def _r(x):
             return None if x is None else float(f"{x:.2g}")
 
+        pname = "delta" if (famille == "classique" and regime == "C") else spl.REGIMES[regime]["parametre"]
         resultats = [
-            {spl.REGIMES[regime]["parametre"]: v,
+            {pname: v,
              "lisseurs": [{k: (_r(x) if k.startswith("erreur") else x) for k, x in row.items()} for row in tables[v]]}
             for v in values
         ]
@@ -707,7 +709,7 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
                 f"{n_seeds} enregistrement(s) de longueur N = {spl.N} par modèle."
             ),
             "famille": famille,
-            "regime": {"code": regime, **spl.REGIMES[regime],
+            "regime": {"code": regime, **spl.REGIMES[regime], "parametre": pname,
                        **({"nom": SPL_CLASSIQUE[regime]} if famille == "classique" else {})},
             "resultats": resultats,
             "definitions": {

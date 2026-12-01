@@ -150,7 +150,8 @@ def test_spl_regime_d_complet():
 def test_spl_modeles_classiques_reduit():
     """Mesures presque sans bruit sur des modèles y = Hx + v : la famille classique passe par les générateurs T1/T2."""
     r = call("pkf_reproduce_spl", {"regime": "C", "famille": "classique", "n_modeles": 1, "n_seeds": 1})
-    assert r["famille"] == "classique" and "delta" in r["regime"]["nom"] and "Classical models" in r["comparer_avec"]
+    assert r["famille"] == "classique" and r["regime"]["parametre"] == "delta" and "delta" in r["resultats"][0]
+    assert "Classical models" in r["comparer_avec"]
     rows = {x["lisseur"]: x for x in r["resultats"][0]["lisseurs"]}
     assert rows["RTS"]["abandons"] == 0 and rows["RTS"]["modeles"] == 4
     assert r["figure"].endswith("spl_classique_regime_C.png")
