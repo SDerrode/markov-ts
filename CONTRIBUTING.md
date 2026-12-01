@@ -4,7 +4,7 @@
 
 ```bash
 uv venv && uv pip install -e ".[dev]"
-uv pip install -e ../pmmforecast     # optional: enables the pmmforecast backend
+uv pip install -e ../pmmforecast     # optional: local pmmforecast sources instead of the PyPI release
 pytest && ruff check src tests evals
 ```
 

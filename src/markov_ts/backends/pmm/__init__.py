@@ -20,7 +20,7 @@ P = Annotated[float, Field(description="Paramètre du PMM (covariance), voir pmm
 
 NAME = "pmmforecast"
 DISTRIBUTION = "pmmforecast"
-EXTRA = ""  # pas d'extra : pmmforecast n'est pas sur PyPI (installation depuis les sources)
+EXTRA = "pmm"
 SUMMARY = "Chaîne couple gaussienne 1D (PMM) : filtrage, prévision, estimation, test HMM contre PMM, MSE théorique"
 
 INSTRUCTIONS = """\
@@ -63,7 +63,7 @@ def available() -> tuple[bool, str]:
     try:
         md.distribution(DISTRIBUTION)
     except md.PackageNotFoundError:
-        return False, "pmmforecast n'est pas installé (pas encore publié sur PyPI : installer depuis les sources)."
+        return False, "pmmforecast n'est pas installé."
     try:
         from pmmforecast.analysis import TheoreticalMSE  # noqa: F401
         from pmmforecast.inference import PMMFilter1D  # noqa: F401
@@ -94,7 +94,8 @@ def _doc(*parts: str, metadata_fallback: bool = False) -> str:
         desc = md.metadata(DISTRIBUTION).get_payload() or md.metadata(DISTRIBUTION).get("Description")
         if desc:
             return str(desc)
-    return f"({'/'.join(parts)} indisponible : pmmforecast n'est pas installé depuis ses sources.)"
+    return (f"({'/'.join(parts)} : fichier non installé avec le paquet ; à lire sur "
+            f"https://github.com/SDerrode/pmmforecast/blob/main/{'/'.join(parts)})")
 
 
 def register(mcp: MCPServer) -> None:

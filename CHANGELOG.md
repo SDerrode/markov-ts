@@ -59,6 +59,9 @@ and the fixes found by the evaluation campaigns.
   the mean and the spread; a single seed is only indicative.
 
 ### Changed
+- pmmforecast is now public (GitHub, and PyPI 0.25.0): new `pmm` extra (`pmmforecast>=0.25`), included in
+  `all`, so CI also runs the pmmforecast tests. Its notation and changelog resources, which are not
+  installed with the package, point to the GitHub files when the sources are not available.
 - The agent answers in the language of the question. Checked with two new bench sets,
   `evals/questions_en.toml` (10 English questions) and `evals/questions_intl.toml` (4 Spanish, 4 Arabic),
   graded with a language criterion (`langue`). With French-only instructions the agent sometimes answered in

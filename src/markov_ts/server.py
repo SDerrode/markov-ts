@@ -71,7 +71,7 @@ Règles impératives :
 """
 
 LIBRARIES = {
-    "pmmforecast": ("Chaîne couple gaussienne 1D (PMM)", "github.com/SDerrode/pmmforecast (non publié)"),
+    "pmmforecast": ("Chaîne couple gaussienne 1D (PMM)", "pypi.org/project/pmmforecast"),
     "awesomepkf": ("Chaînes couples gaussiennes multivariées, linéaires et non linéaires", "pypi.org/project/awesomepkf"),
     "awesomepmc": ("PMC et HMC à copules, états discrets", "pypi.org/project/awesomepmc"),
     "awesometmc": ("Chaînes triplets, systèmes gaussiens à sauts", "pypi.org/project/awesometmc"),

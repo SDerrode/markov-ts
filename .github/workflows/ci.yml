@@ -6,10 +6,9 @@
 #            install the wheel with no backend, check `markov-ts --status`
 #            and that the server starts.
 #   test   — pytest on Python 3.11 and 3.14, with the backends published on
-#            PyPI (extra `all`: awesomepkf, awesomepmc, and awesometmc on
+#            PyPI (extra `all`: pmmforecast, awesomepkf, awesomepmc, and awesometmc on
 #            3.14 only). Backend tests are skipped when their library is not
-#            installed: pmmforecast is not public yet, so its tests run
-#            locally only (see CONTRIBUTING.md).
+#            installed.
 # The publication workflow (PyPI / TestPyPI) is publish.yml — see RELEASING.md.
 # ----------------------------------------------------------------------------
 
@@ -89,7 +88,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - name: Install (with the backends published on PyPI)
+      - name: Install (with the four backends)
         run: |
           pip install --upgrade pip
           pip install -e ".[dev,all]"

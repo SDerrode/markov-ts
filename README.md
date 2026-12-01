@@ -40,7 +40,7 @@ Each library is an optional *backend*. The server activates only the ones instal
 | [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), linear and nonlinear smoothers, back-action test | 9 `pkf_*` | `markov-ts[pkf]` |
 | [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-ts[pmc]` |
 | [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 6 `tmc_*` | `markov-ts[tmc]` (Python ≥ 3.14) |
-| [pmmforecast](https://doi.org/10.1109/MCSI60294.2023.00009) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | from sources, ≥ 0.25 (not public yet) |
+| [pmmforecast](https://pypi.org/project/pmmforecast/) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | `markov-ts[pmm]` |
 
 Run `markov-ts --status` to see which backends are active.
 
@@ -130,12 +130,11 @@ during the conversion. Without a corpus, the `doc_*` tools are not registered.
 ## Installation
 
 ```bash
-pip install "markov-ts[all]"     # server + awesomepkf, awesomepmc, awesometmc (the latter on Python >= 3.14)
+pip install "markov-ts[all]"     # server + pmmforecast, awesomepkf, awesomepmc, awesometmc (the latter on Python >= 3.14)
 pip install "markov-ts[pmc]"     # or only the libraries you need
 markov-ts --status
 ```
 
-pmmforecast (≥ 0.25) is not public yet. If you have its sources: `pip install -e /path/to/pmmforecast`.
 
 ## Use it with Claude
 
@@ -173,7 +172,7 @@ Generated files (CSV tables and PNG figures) go to `$MARKOV_TS_OUTPUT` (default:
 git clone https://github.com/SDerrode/markov-ts.git
 cd markov-ts
 uv venv --python 3.14 && uv pip install -e ".[dev,all]"
-uv pip install -e ../pmmforecast        # optional (>= 0.25): enables the pmmforecast backend and its tests
+uv pip install -e ../pmmforecast        # optional: work against local pmmforecast sources instead of PyPI
 pytest                                   # fast tests; backend tests are skipped if the library is absent
 pytest -m slow                           # Monte-Carlo reproduction of the paper (~12 s)
 ruff check src tests
