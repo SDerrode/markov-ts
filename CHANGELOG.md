@@ -53,6 +53,8 @@ and the fixes found by the evaluation campaigns.
   the mean and the spread; a single seed is only indicative.
 
 ### Changed
+- The `pmc` extra requires `awesomepmc>=1.7.0`, the first release under the AGPL, so every installed
+  backend library is under the same licence as markov-ts.
 - Project renamed from `markov-mcp` to **markov-ts** before any public release: distribution, command
   and MCP server `markov-ts`, import package `markov_ts`, output variable `MARKOV_TS_OUTPUT`. The
   resource URIs keep the `markov://` scheme.
