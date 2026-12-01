@@ -17,7 +17,7 @@ and the fixes found by the evaluation campaigns.
   `MARKOV_TS_FIGURES` = `fichier` (default), `image` (the PNG is also attached to the tool result) or `non`.
   A failed plot never fails the tool (`figure_erreur`). New agent rule: show the figure, and describe what it
   shows only if the image was received.
-- **Evaluation bench** (`evals/`): 31 questions asked to Claude with only this server connected
+- **Evaluation bench** (`evals/`): 32 questions asked to Claude with only this server connected
   (`claude -p`), graded by explicit rules (tools, numbers with tolerance, required and forbidden claims, figure
   shown). Reports `rapport.md`, `reponses.md`, `resultats.json`.
 - **Research documents** (optional, local): `doc_list`, `doc_search`, `doc_read` over a corpus of LaTeX
@@ -43,8 +43,9 @@ and the fixes found by the evaluation campaigns.
   regime per call, run in parallel processes. Raw covariances are captured before the library's in-place
   regularisation. Like `tmc_reproduce_tac`, it stores no manuscript value and asks the agent to compare through
   the corpus; it states that round-off-level errors depend on numpy / BLAS (in this environment the counts match
-  the letter to within one model, the maxima within a factor of about 2). Classical models, condition numbers and
-  the Joseph-form variant are not covered.
+  the letter to within one model, the maxima within a factor of about 2). `famille="classique"` runs the same
+  study on the letter's textbook models y = Hx + v (generators T1, T2 of `conditioning_exact_classical.py`).
+  Condition numbers and the Joseph-form variant are not covered.
 - `n_seeds` (default 5) on `pkf_compare_filters`, `pkf_smooth_nonlinear` and `tmc_compare_filters`: results
   averaged over several simulations, with the spread between seeds, the per-seed values and the number of
   seeds where each method wins (not counted for the oracle, nor when the exact TMC filter is present). Seeds

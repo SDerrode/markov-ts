@@ -578,13 +578,14 @@ def filter_observations(
 
 # valeurs des paramètres commentées dans le texte de la lettre (les plus extrêmes, plus 1 − c = 1e-8)
 SPL_TEXTE = {"D": [1e10], "S": [1e-10], "C": [1e-8, 1e-10], "U": [1e-4]}
+SPL_TEXTE_CLASSIQUE = {"D": [1e10], "S": [1e-10], "C": [1e-10], "U": [1e-4]}
 
 
 def _spl_seconds(n_cases: int, n_seeds: int, workers: int) -> float:
     return n_cases * (0.75 + 0.55 * n_seeds) / workers
 
 
-def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[str, Any]]]) -> str:
+def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[str, Any]]], famille: str = "couple") -> str:
     from . import spl
 
     fig, axes = fg._figure(1, 2, height=3.4, width=11.0)
@@ -623,12 +624,23 @@ def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[
     for ax in (a0, a1):
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)
-    fig.suptitle(f"Lettre SPL, régime {regime} ({spl.REGIMES[regime]['nom']}), {sub}", fontsize=11)
-    return fg._save(fig, f"spl_regime_{regime}")
+    nom = spl.REGIMES[regime]["nom"] if famille == "couple" else SPL_CLASSIQUE[regime].split(" (")[0].split(" ; ")[0]
+    fam = "" if famille == "couple" else "modèles classiques, "
+    fig.suptitle(f"Lettre SPL, {fam}régime {regime} ({nom}), {sub}", fontsize=11)
+    return fg._save(fig, f"spl_{'classique_' if famille == 'classique' else ''}regime_{regime}")
+
+
+SPL_CLASSIQUE = {
+    "D": "loi a priori large : P0 = s I",
+    "S": "bruit d'état évanescent : Q -> epsilon Q",
+    "C": "mesures presque sans bruit : Rv -> delta Rv (la corrélation canonique des bruits de la forme couple tend vers 1) ; "
+         "le paramètre affiché « 1-c » est ici delta",
+    "U": "pôles proches du cercle unité : F -> (rho / rho(F)) F",
+}
 
 
 def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float] | None = None,
-                  n_seeds: int = 3, n_modeles: int = 20) -> dict[str, Any]:
+                  n_seeds: int = 3, n_modeles: int = 20, famille: str = "couple") -> dict[str, Any]:
     """Section « Accuracy against an exact reference » de la lettre SPL : six lisseurs contre une référence exacte."""
     import importlib.metadata as md
     import os
@@ -638,6 +650,8 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
     regime = regime.upper()
     if regime not in spl.REGIMES:
         raise ValueError(f"regime doit valoir {', '.join(spl.REGIMES)}.")
+    if famille not in ("couple", "classique"):
+        raise ValueError("famille doit valoir 'couple' (modèles couples de la lettre) ou 'classique' (y = Hx + v).")
     if points not in ("texte", "balayage"):
         raise ValueError("points doit valoir 'texte' (valeurs commentées dans la lettre) ou 'balayage' (toute la grille).")
     if not 1 <= n_seeds <= 3:
@@ -651,7 +665,8 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
             raise ValueError(f"Valeurs hors de la grille de la lettre pour le régime {regime} : {bad}. Grille : {grid}.")
         values = sorted(set(valeurs), key=grid.index)
     else:
-        values = list(SPL_TEXTE[regime]) if points == "texte" else list(grid)
+        texte = SPL_TEXTE[regime] if famille == "couple" else SPL_TEXTE_CLASSIQUE[regime]
+        values = list(texte) if points == "texte" else list(grid)
     workers = max(1, min(10, (os.cpu_count() or 2) - 1))
     n_cases = len(values) * 4 * n_modeles
     est = _spl_seconds(n_cases, n_seeds, workers)
@@ -663,7 +678,7 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
         )
     with guarded(LOGGERS) as col:
         t0 = time.perf_counter()
-        tasks = [t for v in values for t in spl.tasks(regime, v, n_modeles, n_seeds)]
+        tasks = [t for v in values for t in spl.tasks(regime, v, n_modeles, n_seeds, famille)]
         cases = spl.run_all(tasks, workers)
         dt = time.perf_counter() - t0
         tables = {v: spl.summarize([c for c in cases if c["valeur"] == v]) for v in values}
@@ -685,11 +700,15 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
         res: dict[str, Any] = {
             "experience": (
                 "Lettre SPL, section « Accuracy against an exact reference » (Fig. 2, Table I) : six lisseurs linéaires "
-                f"d'awesomePKF contre une référence exacte à {spl.DPS} chiffres, sur {4 * n_modeles} modèles couples "
-                f"aléatoires stables (générateurs G1 et G2, (p, q) = (2, 1) et (2, 2), {n_modeles} modèles chacun), "
+                f"d'awesomePKF contre une référence exacte à {spl.DPS} chiffres, sur {4 * n_modeles} modèles "
+                + ("couples aléatoires stables (générateurs G1 et G2" if famille == "couple" else
+                   "classiques y = Hx + v écrits en chaîne couple, paragraphe « Classical models » (générateurs T1 et T2")
+                + f", (p, q) = (2, 1) et (2, 2), {n_modeles} modèles chacun), "
                 f"{n_seeds} enregistrement(s) de longueur N = {spl.N} par modèle."
             ),
-            "regime": {"code": regime, **spl.REGIMES[regime]},
+            "famille": famille,
+            "regime": {"code": regime, **spl.REGIMES[regime],
+                       **({"nom": SPL_CLASSIQUE[regime]} if famille == "classique" else {})},
             "resultats": resultats,
             "definitions": {
                 "erreur_cov": "max_n ||P_n − P_n^ref||₂ / ||P_n^ref||₂ sur la covariance brute (avant toute régularisation "
@@ -714,21 +733,29 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
             "comparer_avec": (
                 "Étape suivante obligatoire avant de conclure : lire la section « Accuracy against an exact reference » "
                 "de la lettre (doc_search('accuracy exact reference broad prior') dans le document spl-six-lisseurs, puis "
-                "doc_read) et comparer chaque valeur citée pour ce régime (comptes d'abandons et de covariances "
+                "doc_read" + (" ; pour les modèles classiques, le paragraphe « Classical models » de cette section"
+                              if famille == "classique" else "") + ") et comparer chaque valeur citée pour ce régime (comptes d'abandons et de covariances "
                 "indéfinies, médianes et maxima) à la valeur calculée ici. Sans accès au manuscrit, dire que la "
                 "comparaison n'a pas été faite."
             ),
             "non_couvert": (
-                "Modèles classiques y = Hx + v (paragraphe « Classical models »), nombres de conditionnement des matrices "
-                "inversées, variante de Joseph du lisseur 2F et diagnostics du modèle de base : non reproduits par cet outil."
+                "Nombres de conditionnement des matrices inversées, variante de Joseph du lisseur 2F et diagnostics du "
+                "modèle de base : non reproduits par cet outil."
             ),
             "temps_s": round(dt, 1),
             "source": "markov_ts.backends.pkf.spl (réécriture fidèle du script de l'expérience des auteurs, "
-                      "conditioning_exact.py, restreinte aux familles aléatoires)",
+                      "conditioning_exact.py et conditioning_exact_classical.py, restreinte aux familles aléatoires)",
             "articles": [PAPER_SPL],
             "logiciel": SOFTWARE,
         }
-        fg.attach(res, lambda: _spl_figure(regime, values, tables),
+        refused = [c for c in cases if "refuse" in c]
+        if refused:
+            res["modeles_refuses"] = {
+                "nombre": len(refused),
+                "note": "Modèles que la bibliothèque refuse de construire (covariance jugée invalide) : exclus des comptes.",
+                "exemples": [{k: c[k] for k in ("generateur", "q", "modele", "valeur", "cond_R", "refuse")} for c in refused[:5]],
+            }
+        fg.attach(res, lambda: _spl_figure(regime, values, tables, famille),
                   "À gauche : erreur relative de covariance (échelle logarithmique) de chaque lisseur, médiane et maximum "
                   "sur les modèles qui ont tourné" + (" ; médiane en fonction du paramètre du régime" if len(values) > 1 else "")
                   + ". À droite : nombre de modèles où le lisseur abandonne ou rend une covariance indéfinie"

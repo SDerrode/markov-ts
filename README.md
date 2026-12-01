@@ -53,7 +53,7 @@ Run `markov-ts --status` to see which backends are active.
 | `pkf_compare_filters` | EPKF / UPKF / PPF (/ UKF / PF) on simulated data, averaged over `n_seeds` simulations (default 5): MSE and its spread, wins per seed, NEES, run time; numerical failures reported |
 | `pkf_smooth` | The six linear smoothers (RTS, BF, MBF, MF, DWY, VAR): smoothing gain and agreement between them |
 | `pkf_smooth_nonlinear` | Nonlinear smoothers EPKS, UPKS, particle smoother PPS (and UKS on non-pairwise models), over `n_seeds` simulations: filtering vs smoothing MSE, gain, time; a smoother that degrades the estimate is flagged |
-| `pkf_reproduce_spl` | Reproduces the experiment of the letter submitted to IEEE SPL: the six linear smoothers against an exact 60-digit reference on 80 random pairwise models, one stress regime per call (broad prior, vanishing state noise, correlated noise, poles near the unit circle): aborts, indefinite covariances, covariance and mean errors, figure (≈ 30 s per parameter value) |
+| `pkf_reproduce_spl` | Reproduces the experiment of the letter submitted to IEEE SPL: the six linear smoothers against an exact 60-digit reference on 80 random pairwise models, one stress regime per call (broad prior, vanishing state noise, correlated noise, poles near the unit circle), on the pairwise models or on the textbook models `y = Hx + v` (`famille="classique"`): aborts, indefinite covariances, covariance and mean errors, figure (≈ 30 s per parameter value) |
 | `pkf_backaction_test` | Likelihood-ratio test of measurement back-action (`A_xy = 0`), partial EM |
 | `pkf_filter` | Filter a real 1-D observation series |
 

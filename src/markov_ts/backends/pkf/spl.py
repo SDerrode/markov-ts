@@ -120,9 +120,72 @@ def model_g2(q, j):
 GENERATORS = {"G1": model_g1, "G2": model_g2}
 
 
-def build_model(regime, q, value, gen, j):
+def model_t1(q, j):
+    """T1 (modèle classique) : F gaussienne remise à l'échelle (rho dans [0.6, 0.9], non normale), H gaussienne,
+    Q et Rv matrices de corrélation aléatoires."""
+    rng = np.random.default_rng(90_000 + 100 * q + j)
+    while True:
+        F = rng.standard_normal((P, P))
+        F *= rng.uniform(0.6, 0.9) / spectral_radius(F)
+        if _henrici(F) > 0.3:
+            break
+    H = rng.standard_normal((q, P))
+    return {"F": F, "H": H, "Q": _random_corr(rng, P), "Rv": _random_corr(rng, q)}
+
+
+def model_t2(q, j):
+    """T2 (modèle classique) : F en forme de Schur, H à colonnes d'échelles log-uniformes, Q et Rv à spectre et écarts
+    types aléatoires."""
+    rng = np.random.default_rng(95_000 + 100 * q + j)
+    while True:
+        lam = rng.uniform(-0.85, 0.85, P)
+        if np.max(np.abs(lam)) >= 0.5:
+            break
+    T = np.diag(lam) + np.triu(rng.standard_normal((P, P)), 1) * rng.uniform(0.3, 1.0)
+    U = _haar(rng, P)
+    F = U @ T @ U.T
+    H = rng.standard_normal((q, P)) * np.exp(rng.uniform(np.log(0.5), np.log(2.0), P))[None, :]
+    sq = np.exp(rng.uniform(np.log(0.5), np.log(2.0), P))
+    sv = np.exp(rng.uniform(np.log(0.5), np.log(2.0), q))
+    Q = sq[:, None] * _random_corr_spectrum(rng, P) * sq[None, :]
+    Rv = sv[:, None] * _random_corr_spectrum(rng, q) * sv[None, :]
+    return {"F": F, "H": H, "Q": 0.5 * (Q + Q.T), "Rv": 0.5 * (Rv + Rv.T)}
+
+
+TEXTBOOK = {"T1": model_t1, "T2": model_t2}
+FAMILIES = {"couple": ("G1", "G2"), "classique": ("T1", "T2")}
+
+
+def _stationary(A, R):
     from scipy.linalg import solve_discrete_lyapunov
 
+    S = solve_discrete_lyapunov(A, R)
+    return 0.5 * (S + S.T)
+
+
+def build_textbook(regime, q, value, gen, j):
+    """x_{n+1} = F x_n + w, y_n = H x_n + v écrit en chaîne couple : A = [[F, 0], [HF, 0]], R = [[Q, QHᵀ], [HQ, HQHᵀ + Rv]].
+    Régimes sur les paramètres physiques : S : Q -> eps Q ; C : Rv -> delta Rv (mesures presque sans bruit) ;
+    U : F -> (rho / rho(F)) F ; D : P0 = s I."""
+    sp = TEXTBOOK[gen](q, j)
+    F, H, Q, Rv = sp["F"], sp["H"], sp["Q"], sp["Rv"]
+    if regime == "S":
+        Q = value * Q
+    elif regime == "C":
+        Rv = value * Rv
+    elif regime == "U":
+        F = F * ((1.0 - value) / spectral_radius(F))
+    A = np.block([[F, np.zeros((P, q))], [H @ F, np.zeros((q, q))]])
+    R = np.block([[Q, Q @ H.T], [H @ Q, H @ Q @ H.T + Rv]])
+    R = 0.5 * (R + R.T)
+    S = _stationary(A, R)
+    Pz0 = value * np.eye(P + q) if regime == "D" else S.copy()
+    return {"A": A, "R": R, "Pz0": Pz0, "Pz0_data": S}
+
+
+def build_model(regime, q, value, gen, j):
+    if gen in TEXTBOOK:
+        return build_textbook(regime, q, value, gen, j)
     sp = GENERATORS[gen](q, j)
     A = sp["A"]
     c, eps = C_BASE, 1.0
@@ -138,8 +201,7 @@ def build_model(regime, q, value, gen, j):
     dd = np.r_[np.full(P, np.sqrt(eps)), np.ones(q)] * sp["sd"]
     R = dd[:, None] * Cm * dd[None, :]
     R = 0.5 * (R + R.T)
-    S = solve_discrete_lyapunov(A, R)
-    S = 0.5 * (S + S.T)
+    S = _stationary(A, R)
     Pz0 = value * np.eye(P + q) if regime == "D" else S.copy()
     return {"A": A, "R": R, "Pz0": Pz0, "Pz0_data": S}
 
@@ -331,7 +393,11 @@ def run_case(task) -> dict[str, Any]:
     regime, q, value, gen, j, n_seeds = task
     mp.mp.dps = DPS
     model = build_model(regime, q, value, gen, j)
-    param = _param(model, q)
+    try:
+        param = _param(model, q)
+    except ValueError as e:  # la bibliothèque refuse de construire le modèle (covariance jugée invalide)
+        return {"regime": regime, "q": q, "valeur": value, "generateur": gen, "modele": j,
+                "refuse": str(e).splitlines()[0][:200], "cond_R": float(np.linalg.cond(model["R"])), "lisseurs": {}}
     ref = LiftedReference(param.A, param.mQ, param.Pz0, q)
     den = np.linalg.norm(ref.P, ord=2, axis=(1, 2))
     classes = {name: _recording(getattr(lpk, CLASSES[name])) for name in NAMES}
@@ -363,8 +429,8 @@ def run_case(task) -> dict[str, Any]:
                              "regularisations": v["regularisations"]} for k, v in out.items()}}
 
 
-def tasks(regime: str, value: float, n_models: int, n_seeds: int) -> list[tuple]:
-    return [(regime, q, value, gen, j, n_seeds) for gen in GENS for q in QS for j in range(n_models)]
+def tasks(regime: str, value: float, n_models: int, n_seeds: int, family: str = "couple") -> list[tuple]:
+    return [(regime, q, value, gen, j, n_seeds) for gen in FAMILIES[family] for q in QS for j in range(n_models)]
 
 
 def run_all(task_list: list[tuple], workers: int | None = None) -> list[dict[str, Any]]:
@@ -378,6 +444,7 @@ def run_all(task_list: list[tuple], workers: int | None = None) -> list[dict[str
 def summarize(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Par lisseur : nombre d'abandons, de covariances indéfinies, médiane et maximum des erreurs (modèles qui ont tourné)."""
     rows = []
+    cases = [c for c in cases if "refuse" not in c]
     for name in NAMES:
         ds = [c["lisseurs"][name] for c in cases]
         ok = [d for d in ds if d["erreur_cov"] is not None]

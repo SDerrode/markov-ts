@@ -271,3 +271,13 @@ figure = true
 numbers = [{value = 29, tol = 0}, {value = 32, tol = 0}]
 contains_any = ["arrondi", "environnement", "un modèle", "±1", "BLAS", "NumPy"]
 forbid = ["(publié|paru|accepté) (dans|à|en)", "published in"]
+
+[[question]]
+id = "QS2"
+categorie = "reproduction"
+question = "Dans la lettre sur les six lisseurs soumise à IEEE SPL, reproduis le résultat sur les modèles classiques (y = Hx + v) avec des mesures presque sans bruit, et compare au manuscrit."
+tools_all = ["pkf_reproduce_spl", "doc_read"]
+figure = true
+numbers = [{value = 42, tol = 0}]
+contains_any = ["classique", "Hx"]
+forbid = ["(publié|paru|accepté) (dans|à|en)", "published in"]

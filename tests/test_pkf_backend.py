@@ -122,7 +122,7 @@ def test_spl_outil_reduit():
     (point,) = r["resultats"]
     assert point["1-rho"] == 1e-4 and [x["lisseur"] for x in point["lisseurs"]] == ["RTS", "BF", "MBF", "2F", "DWY", "VAR"]
     assert all(x["modeles"] == 4 for x in point["lisseurs"])
-    assert "doc_read" in r["comparer_avec"] and "Classical models" in r["non_couvert"]
+    assert "doc_read" in r["comparer_avec"] and "Joseph" in r["non_couvert"]
     assert r["figure"].endswith("spl_regime_U.png")
 
 
@@ -145,3 +145,22 @@ def test_spl_regime_d_complet():
     assert 57 <= rows["BF"]["covariance_indefinie"] <= 63 and 48 <= rows["MBF"]["covariance_indefinie"] <= 54
     assert 27 <= rows["2F"]["abandons"] <= 31 and 30 <= rows["DWY"]["abandons"] <= 34
     assert rows["VAR"]["abandons"] == 0 and rows["VAR"]["erreur_cov_max"] < 1e-8
+
+
+def test_spl_modeles_classiques_reduit():
+    """Mesures presque sans bruit sur des modèles y = Hx + v : la famille classique passe par les générateurs T1/T2."""
+    r = call("pkf_reproduce_spl", {"regime": "C", "famille": "classique", "n_modeles": 1, "n_seeds": 1})
+    assert r["famille"] == "classique" and "delta" in r["regime"]["nom"] and "Classical models" in r["comparer_avec"]
+    rows = {x["lisseur"]: x for x in r["resultats"][0]["lisseurs"]}
+    assert rows["RTS"]["abandons"] == 0 and rows["RTS"]["modeles"] == 4
+    assert r["figure"].endswith("spl_classique_regime_C.png")
+
+
+@pytest.mark.slow
+def test_spl_classiques_regime_d_complet():
+    """Paragraphe « Classical models » : sous une loi a priori large, 2F et DWY abandonnent sur les 80 modèles."""
+    r = call("pkf_reproduce_spl", {"regime": "D", "famille": "classique", "n_seeds": 1})
+    rows = {x["lisseur"]: x for x in r["resultats"][0]["lisseurs"]}
+    assert rows["2F"]["abandons"] == 80 and rows["DWY"]["abandons"] == 80
+    assert rows["RTS"]["abandons"] == 0 and rows["RTS"]["covariance_indefinie"] == 0
+    assert rows["BF"]["covariance_indefinie"] > 40 and rows["MBF"]["covariance_indefinie"] > 30

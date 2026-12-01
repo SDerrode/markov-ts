@@ -27,7 +27,8 @@ INSTRUCTIONS = """\
   pas numériquement dans les régimes difficiles (loi a priori large, bruit d'état évanescent, bruits très corrélés,
   pôles proches du cercle unité) : voir la lettre SPL.
 - Reproduire la lettre SPL (six lisseurs contre une référence exacte) → pkf_reproduce_spl, un régime par appel
-  (D, S, C, U), PUIS lis la section « Accuracy against an exact reference » du manuscrit (doc_search puis doc_read,
+  (D, S, C, U) ; famille='classique' pour les modèles y = Hx + v (paragraphe « Classical models »). PUIS lis
+  la section « Accuracy against an exact reference » du manuscrit (doc_search puis doc_read,
   voir « comparer_avec ») et compare valeur par valeur en citant les valeurs lues. N'affirme jamais que les valeurs
   coïncident sans les avoir lues. Les erreurs d'arrondi dépendent de l'environnement (champ « lecture ») : distingue
   un écart d'arrondi attendu d'une conclusion différente.
@@ -134,11 +135,12 @@ def register(mcp: MCPServer) -> None:
         valeurs: Annotated[list[float] | None, Field(description="Valeurs précises du paramètre, prises dans la grille de la lettre (remplace « points »).")] = None,
         n_seeds: Annotated[int, Field(ge=1, le=3, description="Enregistrements par modèle (3 dans la lettre ; seules les erreurs sur la moyenne en dépendent).")] = 3,
         n_modeles: Annotated[int, Field(ge=1, le=20, description="Modèles par générateur et par q (20 dans la lettre, soit 80 modèles).")] = 20,
+        famille: Annotated[str, Field(description="'couple' (modèles couples de la lettre, par défaut) ou 'classique' (modèles y = Hx + v du paragraphe « Classical models »).")] = "couple",
     ) -> dict[str, Any]:
         """Reproduit l'expérience de la lettre soumise à IEEE SPL (six lisseurs pour chaînes couples gaussiennes) :
         RTS, BF, MBF, 2F, DWY et VAR comparés à une référence exacte à 60 chiffres sur 80 modèles aléatoires, dans un
         régime de stress ; abandons, covariances indéfinies, erreurs de covariance et de moyenne, figure."""
-        return core.reproduce_spl(regime, points, valeurs, n_seeds, n_modeles)
+        return core.reproduce_spl(regime, points, valeurs, n_seeds, n_modeles, famille)
 
     @mcp.tool(title="Lisseurs non linéaires")
     @explain
