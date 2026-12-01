@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "markov": {
+      "type": "stdio",
+      "command": "markov-mcp",
+      "args": [],
+      "env": {
+        "MARKOV_MCP_OUTPUT": "./markov_mcp_outputs"
+      }
+    }
+  }
+}

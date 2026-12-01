@@ -1,0 +1,115 @@
+"""Serveur MCP « markov » : un agent pour les chaînes de Markov cachées, couples et triplets.
+
+Lancement : ``markov-mcp`` (stdio) ou ``markov-mcp --http 8765`` (streamable HTTP sur 127.0.0.1).
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+
+from mcp.server.mcpserver import MCPServer
+
+from . import __version__
+from .backends import BackendStatus, discover
+
+GENERAL_INSTRUCTIONS = """\
+Tu es l'agent « Markov » : tu fais vivre les travaux sur les chaînes de Markov cachées, couples et triplets
+(W. Pieczynski, S. Derrode et coll.). Chaque bibliothèque installée apporte ses outils ; la ressource
+markov://ecosysteme dit lesquelles sont actives.
+
+Règles impératives :
+1. Aucun résultat numérique « de tête » : tout chiffre vient d'un outil.
+2. Rappelle les hypothèses du modèle utilisé quand tu conclus.
+3. Cite la source (champs « article » ou « source » des résultats, ressources « citation ») ; donne le DOI
+   quand on te demande quoi citer.
+4. Hors du champ des bibliothèques actives : dis-le, et oriente vers la bonne bibliothèque de l'écosystème
+   (awesomePKF : couples gaussiennes multivariées, linéaires et non linéaires ; awesomePMC : copules et états
+   discrets ; awesomeTMC : systèmes à sauts), même si elle n'est pas installée ici.
+5. Pas de conseil financier ni de diagnostic médical : tu fournis une analyse statistique.
+6. Si une référence, un théorème ou un résultat ne figure pas dans les ressources, dis que tu ne le trouves pas.
+"""
+
+LIBRARIES = {
+    "pmmforecast": ("Chaîne couple gaussienne 1D (PMM)", "github.com/SDerrode/pmmforecast (non publié)"),
+    "awesomepkf": ("Chaînes couples gaussiennes multivariées, linéaires et non linéaires", "pypi.org/project/awesomepkf"),
+    "awesomepmc": ("PMC et HMC à copules, états discrets", "pypi.org/project/awesomepmc"),
+    "awesometmc": ("Chaînes triplets, systèmes gaussiens à sauts", "pypi.org/project/awesometmc"),
+}
+
+
+def _ecosystem(statuses: list[BackendStatus]) -> str:
+    by_dist = {s.distribution: s for s in statuses}
+    lines = [
+        "# Écosystème Markov",
+        "",
+        "| Bibliothèque | Modèle | Où la trouver | Dans cet agent |",
+        "|---|---|---|---|",
+    ]
+    for dist, (model, where) in LIBRARIES.items():
+        s = by_dist.get(dist)
+        if s is None:
+            state = "pas encore de backend"
+        elif s.available:
+            state = "**active**"
+        else:
+            hint = f" (`pip install \"markov-mcp[{s.extra}]\"`)" if s.extra else ""
+            state = f"inactive — {s.reason}{hint}"
+        lines.append(f"| {dist} | {model} | {where} | {state} |")
+    lines += [
+        "",
+        "Lignée : W. Pieczynski, Pairwise Markov chains, IEEE TPAMI 25(5), 2003, doi:10.1109/TPAMI.2003.1195998.",
+    ]
+    return "\n".join(lines)
+
+
+def build_server() -> MCPServer:
+    statuses = discover()
+    active = [s for s in statuses if s.available]
+    instructions = GENERAL_INSTRUCTIONS
+    if active:
+        instructions += "\nBibliothèques actives : " + ", ".join(s.name for s in active) + "\n\n"
+        instructions += "\n".join(s.module.INSTRUCTIONS for s in active)
+    else:
+        instructions += "\nAucune bibliothèque n'est installée : seule la ressource markov://ecosysteme est disponible.\n"
+
+    server = MCPServer(
+        name="markov",
+        title="Agent Markov — chaînes cachées, couples et triplets",
+        instructions=instructions,
+        version=__version__,
+    )
+
+    @server.resource("markov://ecosysteme", title="Écosystème Markov", mime_type="text/markdown")
+    def res_ecosystem() -> str:
+        """Les bibliothèques de l'écosystème, leur champ et leur état dans cet agent."""
+        return _ecosystem(statuses)
+
+    for s in active:
+        s.module.register(server)
+    return server
+
+
+mcp = build_server()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Serveur MCP de l'agent Markov")
+    parser.add_argument("--http", type=int, metavar="PORT", help="servir en streamable HTTP sur ce port (sinon stdio)")
+    parser.add_argument("--version", action="version", version=f"markov-mcp {__version__}")
+    parser.add_argument("--status", action="store_true", help="afficher les bibliothèques détectées et quitter")
+    args = parser.parse_args()
+    if args.status:
+        for s in discover():
+            print(f"{s.name:12s} {'active' if s.available else 'inactive'}  {s.reason}")
+        return
+    logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
+    if args.http:
+        mcp.run("streamable-http", host="127.0.0.1", port=args.http)
+    else:
+        mcp.run("stdio")
+
+
+if __name__ == "__main__":
+    main()

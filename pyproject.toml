@@ -1,0 +1,86 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "markov-mcp"
+# Single source of truth: src/markov_mcp/__init__.py::__version__ (see [tool.hatch.version]).
+dynamic = ["version"]
+description = "MCP server turning the Markov libraries (hidden, pairwise and triplet Markov chains) into tools for AI agents such as Claude."
+readme = "README.md"
+license = "AGPL-3.0-or-later"   # SPDX expression (PEP 639)
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    { name = "Derrode Stéphane", email = "stephane.derrode@ec-lyon.fr" },
+]
+keywords = [
+    "mcp",
+    "model context protocol",
+    "ai agent",
+    "llm",
+    "claude",
+    "pairwise markov chain",
+    "triplet markov chain",
+    "hidden markov model",
+    "kalman filter",
+    "time series",
+    "forecasting",
+    "signal processing",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: French",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = [
+    "mcp>=2.3,<3",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "pydantic>=2",
+]
+
+[project.optional-dependencies]
+# One extra per Markov library (backend). pmmforecast is not on PyPI yet: install it from its sources.
+dev = ["pytest>=8", "ruff>=0.6", "build", "twine"]
+
+[project.scripts]
+markov-mcp = "markov_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/SDerrode/markov-mcp"
+Repository = "https://github.com/SDerrode/markov-mcp"
+Issues = "https://github.com/SDerrode/markov-mcp/issues"
+Changelog = "https://github.com/SDerrode/markov-mcp/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/markov_mcp/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/markov_mcp"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/", "tests/", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: long Monte-Carlo tests"]
+addopts = "-m 'not slow'"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]   # long French docstrings and tool descriptions

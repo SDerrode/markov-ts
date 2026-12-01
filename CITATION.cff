@@ -1,0 +1,51 @@
+# Citation metadata for markov-mcp — keep in step with .zenodo.json (2026-12-01).
+cff-version: 1.2.0
+title: "markov-mcp — an AI agent for hidden, pairwise and triplet Markov chains"
+message: >-
+  If you use this software, please cite the papers of the Markov libraries you used
+  through it, and this software record.
+type: software
+authors:
+  - family-names: Derrode
+    given-names: Stéphane
+    affiliation: "École Centrale de Lyon, LIRIS UMR CNRS 5205"
+    orcid: "https://orcid.org/0000-0002-2865-2057"
+repository-code: "https://github.com/SDerrode/markov-mcp"
+license: AGPL-3.0-or-later
+version: "0.1.0"
+date-released: "2026-12-01"
+keywords:
+  - Model Context Protocol
+  - AI agent
+  - pairwise Markov chain
+  - triplet Markov chain
+  - hidden Markov model
+  - Kalman filter
+  - time series
+references:
+  - type: article
+    title: "Pairwise Markov chains"
+    authors:
+      - family-names: Pieczynski
+        given-names: Wojciech
+    journal: "IEEE Transactions on Pattern Analysis and Machine Intelligence"
+    volume: 25
+    issue: 5
+    start: 634
+    end: 639
+    year: 2003
+    doi: "10.1109/TPAMI.2003.1195998"
+  - type: conference-paper
+    title: "Forecasting with Pairwise Gaussian Markov Models"
+    authors:
+      - family-names: Escudier
+        given-names: Marc
+      - family-names: Abdelkefi
+        given-names: Ikram
+      - family-names: Fernandes
+        given-names: Clément
+      - family-names: Pieczynski
+        given-names: Wojciech
+    collection-title: "8th IEEE International Conference on Mathematics and Computers in Sciences and Industry (CMCSI)"
+    year: 2023
+    doi: "10.1109/MCSI60294.2023.00009"

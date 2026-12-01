@@ -1,0 +1,41 @@
+{
+  "upload_type": "software",
+  "title": "markov-mcp: an AI agent for hidden, pairwise and triplet Markov chains",
+  "creators": [
+    {
+      "name": "Derrode, Stéphane",
+      "affiliation": "École Centrale de Lyon, CNRS, INSA Lyon, Université Lyon 1, Université Lumière Lyon 2, LIRIS, UMR5205, Écully, France",
+      "orcid": "0000-0002-2865-2057"
+    }
+  ],
+  "description": "<p>Model Context Protocol (MCP) server that exposes the reference implementations of the Markov library family (pmmforecast, awesomepkf, awesomepmc, awesometmc) as tools for AI assistants such as Claude. The agent answers questions about hidden, pairwise and triplet Markov chains with numbers computed by the libraries, states the model assumptions and cites the papers.</p>",
+  "access_right": "open",
+  "license": "AGPL-3.0-or-later",
+  "language": "eng",
+  "keywords": [
+    "Model Context Protocol",
+    "AI agent",
+    "large language model",
+    "pairwise Markov chain",
+    "triplet Markov chain",
+    "hidden Markov model",
+    "Kalman filter",
+    "time series",
+    "forecasting",
+    "Python"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1109/TPAMI.2003.1195998",
+      "relation": "references",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1109/MCSI60294.2023.00009",
+      "relation": "references",
+      "resource_type": "publication-conferencepaper",
+      "scheme": "doi"
+    }
+  ]
+}

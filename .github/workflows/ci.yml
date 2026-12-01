@@ -1,0 +1,98 @@
+# ----------------------------------------------------------------------------
+# CI for markov-mcp
+#
+#   lint   — ruff (no autofix).
+#   smoke  — build sdist + wheel (wheel built from the sdist), twine check,
+#            install the wheel with no backend, check `markov-mcp --status`
+#            and that the server starts.
+#   test   — pytest on Python 3.11 and 3.14. Backend tests are skipped when
+#            their library is not installed: pmmforecast is not public yet,
+#            so its tests run locally only (see CONTRIBUTING.md). Backends
+#            whose library is on PyPI are installed through their extra.
+# The publication workflow (PyPI / TestPyPI) is publish.yml — see RELEASING.md.
+# ----------------------------------------------------------------------------
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install ruff
+      - run: ruff check src tests
+
+  smoke:
+    name: smoke (build + install wheel)
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Build and check distributions
+        run: |
+          pip install --upgrade pip build twine
+          python -m build
+          twine check --strict dist/*
+          tar tzf dist/*.tar.gz | cut -d/ -f2- | sort
+      - name: Install the wheel (no backend)
+        run: pip install dist/*.whl
+      - name: Console script and server start-up
+        run: |
+          cd "$RUNNER_TEMP"
+          markov-mcp --version
+          markov-mcp --status
+          python -c "from markov_mcp.server import mcp; print('server OK:', mcp.name)"
+
+  test:
+    name: pytest (Python ${{ matrix.python }})
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: |
+          pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Backends detected
+        run: markov-mcp --status
+      - name: Tests
+        run: pytest -ra

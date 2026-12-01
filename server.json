@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SDerrode/markov-mcp",
+  "title": "Markov agent",
+  "description": "Hidden, pairwise and triplet Markov chains: filtering, forecasting, estimation and tests, with cited sources.",
+  "repository": {
+    "url": "https://github.com/SDerrode/markov-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "markov-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MARKOV_MCP_OUTPUT",
+          "description": "Directory where generated CSV files are written",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}
