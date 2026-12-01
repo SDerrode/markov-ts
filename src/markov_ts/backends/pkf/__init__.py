@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
-from ...tooling import Column, explain
+from ...tooling import Column, explain, package_readme
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -141,6 +141,11 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Filtre une série d'observations réelles (dim_y = 1) avec un modèle couple : E[X_n | Y_1..n]. Écrit un CSV."""
         return core.filter_observations(model, linear, y, y_path, y_column, filter, sigma_set, n_particles)
+
+    @mcp.resource("markov://awesomepkf/readme", title="README de awesomePKF", mime_type="text/markdown")
+    def pkf_readme() -> str:
+        """README complet de awesomePKF : modèles, hypothèses, algorithmes, limites (source des explications)."""
+        return package_readme(DISTRIBUTION)
 
     @mcp.resource("markov://awesomepkf/citation", title="Citer awesomePKF", mime_type="text/markdown")
     def pkf_citation() -> str:

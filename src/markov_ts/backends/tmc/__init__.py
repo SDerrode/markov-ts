@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
-from ...tooling import explain
+from ...tooling import explain, package_readme
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -21,6 +21,9 @@ INSTRUCTIONS = """\
 [awesomeTMC — outils tmc_*] Systèmes gaussiens à sauts (régime markovien caché + chaîne couple (X, Y)).
 - Le filtre exact en temps linéaire n'existe que sous la contrainte AB (modèles CGOMSM2) : vérifie-la avec
   tmc_describe_model avant de parler d'exactitude. Hors AB, le filtre optimal a un coût exponentiel.
+  Définition exacte : pour chaque régime k, A_k = Δ_k Σ_V,k⁻¹ C_k et B_k = Δ_k Σ_V,k⁻¹ D_k. N'en donne pas
+  d'autre formulation ; pour le reste de la théorie, lis markov://awesometmc/readme.
+- Le DOI Zenodo (10.5281/zenodo.23081190) est celui du LOGICIEL ; l'article n'a pas encore de DOI.
 - « IMM / GPB2 sont-ils exacts sur ce modèle ? » → tmc_describe_model (domaines d'exactitude), puis
   tmc_compare_filters (écart au filtre exact, MSE, temps).
 - L'oracle connaît les vrais régimes : c'est une borne inférieure, jamais un filtre utilisable.
@@ -112,6 +115,11 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Filtre des observations réelles : E[X_n | Y_1..n] et probabilités des régimes. Écrit un CSV."""
         return core.filter_data(model, custom, y, y_path, method)
+
+    @mcp.resource("markov://awesometmc/readme", title="README de awesomeTMC", mime_type="text/markdown")
+    def tmc_readme() -> str:
+        """README complet de awesomeTMC : modèles, hypothèses, algorithmes, limites (source des explications)."""
+        return package_readme(DISTRIBUTION)
 
     @mcp.resource("markov://awesometmc/citation", title="Citer awesomeTMC", mime_type="text/markdown")
     def tmc_citation() -> str:

@@ -233,6 +233,9 @@ def fit(
         else:
             raise ValueError("method doit valoir 'auto', 'moments', 'mle' ou 'mle_y_only'.")
         res["modele"] = _describe(p)
+        if method == "mle_y_only":  # non identifiable : ne pas suggérer de conclusion HMM / PMM
+            res["modele"].pop("distance_a_la_variete_hmm", None)
+            res["modele"]["est_un_hmm"] = "non déterminable à partir de Y seul (utiliser pmm_lrt_hmm_vs_pmm avec X observé)"
         res["hypotheses"] = HYPOTHESES
         res["article"] = PAPER
         return finish(res, col, [p.get_abcde()])

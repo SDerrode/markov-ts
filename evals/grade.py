@@ -132,6 +132,11 @@ def grade_dir(run_dir: Path) -> list[dict[str, Any]]:
     return results
 
 
+def _demote(md: str) -> str:
+    """Rétrograde les titres d'une réponse pour ne pas casser la structure de reponses.md."""
+    return re.sub(r"^(#{1,4}) ", lambda m: "#" * min(len(m.group(1)) + 2, 6) + " ", md, flags=re.MULTILINE)
+
+
 def write_report(run_dir: Path, results: list[dict[str, Any]]) -> None:
     n_ok = sum(r["reussi"] for r in results)
     cost = sum(r["cout_usd"] or 0 for r in results)
@@ -161,7 +166,7 @@ def write_report(run_dir: Path, results: list[dict[str, Any]]) -> None:
     qtext = {q["id"]: q["question"] for q in load_questions()}
     for r in results:
         answers += [f"## {r['id']} — {'réussie' if r['reussi'] else 'échouée'}", "", f"> {qtext.get(r['id'], '')}", "",
-                    r.get("answer", ""), ""]
+                    _demote(r.get("answer", "")), ""]
     (run_dir / "reponses.md").write_text("\n".join(answers), encoding="utf-8")
     (run_dir / "resultats.json").write_text(
         json.dumps([{k: v for k, v in r.items() if k != "answer"} for r in results], indent=2, ensure_ascii=False),

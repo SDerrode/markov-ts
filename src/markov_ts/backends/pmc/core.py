@@ -262,8 +262,9 @@ def estimate(
             X_hat, _, _ = pmc_classify(fitted, Y)
             res["taux_erreur_apres_estimation"] = float(error_rate(X, X_hat))
         res["avertissement"] = (
-            "Estimation non supervisée : elle part du modèle initial fourni et peut converger vers un optimum "
-            "local. Pour une vraie évaluation, partir d'un modèle initial différent du modèle qui a simulé les données."
+            f"À dire à l'utilisateur : estimation non supervisée partie du modèle initial « {name} » ; le résultat "
+            "(classes, copules, marges) dépend de ce point de départ et peut correspondre à un optimum local. "
+            "Pour s'en assurer, relancer depuis un autre modèle initial et comparer les log-vraisemblances."
         )
         if not margins_fitted:
             res["avertissement_marges"] = (

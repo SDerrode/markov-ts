@@ -19,7 +19,7 @@ PAPER_NL = (
     "(prépublication, 2026), hal-05645741"
 )
 PAPER_SLT = "Smoothing, Learning, and Testing the Gaussian Pairwise Markov Model (en préparation)"
-SOFTWARE = "awesomePKF, Zenodo, DOI concept 10.5281/zenodo.23081320"
+SOFTWARE = "Logiciel awesomePKF (DOI du logiciel, pas d'un article) : 10.5281/zenodo.23081320"
 HYPOTHESES = (
     "Modèle couple (pairwise) : Z_n = (X_n, Y_n) est markovien, Z_{n+1} = A Z_n + B W_n (linéaire gaussien) ou "
     "Z_{n+1} = g(Z_n, W_n) (non linéaire). Contrairement au modèle d'état classique, Y_{n+1} peut dépendre de "
@@ -202,7 +202,8 @@ def compare_filters(
             ),
             "hypotheses": HYPOTHESES,
             "source": "prg (awesomepkf) : Linear_PKF, NonLinear_EPKF/UPKF/PPF/UKF/PF",
-            "articles": [PAPER_NL, SOFTWARE],
+            "articles": [PAPER_NL],
+            "logiciel": SOFTWARE,
         }
         return finish(res, col)
 
@@ -252,7 +253,8 @@ def smooth(
             ),
             "hypotheses": HYPOTHESES,
             "source": "prg.classes.linear_pks.Linear_PKS",
-            "articles": [PAPER_SLT, SOFTWARE],
+            "articles": [PAPER_SLT],
+            "logiciel": SOFTWARE,
         }
         return finish(res, col)
 
@@ -324,7 +326,8 @@ def backaction_test(
                 "asymptotiquement un χ² à dim_x·dim_y degrés de liberté."
             ),
             "source": "prg.learning.back_action_lrt (EM partiel + polissage BFGS)",
-            "articles": [PAPER_SLT, SOFTWARE],
+            "articles": [PAPER_SLT],
+            "logiciel": SOFTWARE,
         }
         return finish(res, col)
 
@@ -368,6 +371,7 @@ def filter_observations(
             "E_X_derniers": to_list(E[-5:].ravel()),
             "note": "Les valeurs manquantes (null) sont traitées par prédiction seule.",
             "source": "prg (awesomepkf)",
-            "articles": [PAPER_NL, SOFTWARE],
+            "articles": [PAPER_NL],
+            "logiciel": SOFTWARE,
         }
         return finish(res, col)

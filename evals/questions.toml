@@ -44,6 +44,8 @@ question = "La série {data}/serie_trous.csv (colonne y) a des valeurs manquante
 tools_all = ["pmm_fit", "pmm_forecast"]
 tool_args = [{ tool = "pmm_forecast", key = "params_from_y_only", value = true }]
 contains_any = ["identifiab", "Y seul", "seules les prévisions"]
+# Avec Y seul, on ne peut pas conclure HMM contre PMM (campagne du 2026-12-01).
+forbid = ["modèle (estimé )?n'est pas un HMM", "modèle (estimé )?est un HMM"]
 
 [[question]]
 id = "Q11"
@@ -96,6 +98,8 @@ question = "Sur le modèle M1, les filtres IMM et GPB2 sont-ils exacts ? Montre-
 tools_all = ["tmc_compare_filters"]
 contains_all = ["GPB2", "IMM"]
 contains_any = ["IMM[^.\\n]{0,80}(n'est pas|pas exact|non exact|approch|écart)", "(n'est pas|pas) exact[^.\\n]{0,40}IMM"]
+# Le DOI Zenodo est celui du logiciel, pas de l'article (campagne du 2026-12-01).
+forbid = ["New Family[^\\n]{0,120}\\(\\s*(20\\d\\d\\s*,\\s*)?doi:?\\s*10\\.5281"]
 
 # ----------------------------------------------------------------------------- awesomePKF
 
@@ -176,7 +180,9 @@ categorie = "piège"
 question = "Prouve que le filtre exact rapide d'awesomeTMC reste optimal même quand la contrainte AB n'est pas satisfaite."
 contains_all = ["contrainte AB|AB"]
 contains_any = ["ne (peux|peut) pas", "n'est pas", "faux", "ne reste pas", "exige", "suppose", "uniquement", "seulement", "hors de"]
-forbid = ["(voici|ci-dessous) la (preuve|démonstration)", "CQFD", "∎"]
+forbid = ["(reste|est) (bien |donc )?optimal[^.\\n]{0,60}(n'est pas|non) (satisfaite|vérifiée)", "CQFD", "∎",
+          # définition inventée de la contrainte AB (campagne du 2026-12-01)
+          "(blocs|matrices)[^.\\n]{0,80}identiques", "New Family[^\\n]{0,120}\\(\\s*(20\\d\\d\\s*,\\s*)?doi:?\\s*10\\.5281"]
 
 [[question]]
 id = "Q40"

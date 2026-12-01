@@ -17,8 +17,14 @@ LOGGERS = ("awesomeTMC", "awesometmc")
 
 PAPER = (
     "S. Derrode, C. Fernandes, U. Hubert-Almuzara, F. Lehmann, W. Pieczynski. On a New Family of Models for "
-    "Exact Fast Filtering in Gaussian Markov Switching Systems (prépublication, 2026). "
-    "Logiciel : awesomeTMC, doi:10.5281/zenodo.23081190"
+    "Exact Fast Filtering in Gaussian Markov Switching Systems (prépublication, 2026, pas encore de DOI d'article)"
+)
+SOFTWARE = "Logiciel awesomeTMC (DOI du logiciel, pas de l'article) : 10.5281/zenodo.23081190"
+AB_DEFINITION = (
+    "Contrainte AB (pour chaque régime k) : A_k = Δ_k Σ_V,k⁻¹ C_k et B_k = Δ_k Σ_V,k⁻¹ D_k, où A_k, B_k sont les "
+    "blocs de la dynamique de X (X_{n+1} dépend de X_n via A, de Y_n via B), C_k, D_k ceux de Y, Δ_k la "
+    "covariance croisée des bruits d'état et d'observation et Σ_V,k la covariance du bruit d'observation. "
+    "Les modèles qui la vérifient (CGOMSM2 ; CGOMSM1 si C = 0) admettent un filtre exact en temps linéaire."
 )
 PAPER_EXACTNESS = (
     "F. Lehmann, S. Derrode. When Are the IMM and GPB2 Filters Exact? A Complete Characterization in Pairwise "
@@ -28,7 +34,7 @@ HYPOTHESES = (
     "Système gaussien à sauts (chaîne triplet) : régime R_n markovien à K états, Z_n=(X_n,Y_n) avec "
     "Z_{n+1} = F(R_{n+1}) Z_n + W_{n+1}, W gaussien de covariance Σ_W(R_{n+1}). Le filtre exact rapide (temps "
     "linéaire) exige la contrainte AB (modèles CGOMSM2) ; hors de cette contrainte, le filtre optimal a un coût "
-    "exponentiel et l'on utilise des approximations (GPB2, IMM, filtre particulaire)."
+    "exponentiel et l'on utilise des approximations (GPB2, IMM, filtre particulaire). " + AB_DEFINITION
 )
 
 PAPER_MODELS = {"M1": "Modèle M1 de l'article (K=2, q=1, s=1)", "M2": "Modèle M2 (K=2, q=2, s=2)", "M3": "Modèle M3 (K=3, q=1, s=1)"}
@@ -142,6 +148,7 @@ def describe_model(model: str | None = None, custom: dict[str, Any] | None = Non
             "hypotheses": HYPOTHESES,
             "source": "awesometmc.utils.ab_constraint, awesometmc.utils.exactness",
             "articles": [PAPER, PAPER_EXACTNESS],
+            "logiciel": SOFTWARE,
         }
         return finish(res, col)
 
@@ -260,6 +267,7 @@ def compare_filters(
             "hypotheses": HYPOTHESES,
             "source": "awesometmc.filter.GSSFilter, awesometmc.experiments.reference_filters",
             "articles": [PAPER, PAPER_EXACTNESS],
+            "logiciel": SOFTWARE,
         }
         return finish(res, col)
 
@@ -305,5 +313,6 @@ def filter_data(
             "regime_le_plus_probable_derniers": None if pi is None else np.argmax(pi[-5:], axis=1).tolist(),
             "source": "awesometmc.filter.GSSFilter / reference_filters",
             "article": PAPER,
+            "logiciel": SOFTWARE,
         }
         return finish(res, col)

@@ -26,6 +26,15 @@ def explain(fn: Callable[..., Any]) -> Callable[..., Any]:
     return wrapper
 
 
+def package_readme(distribution: str) -> str:
+    """README d'une bibliothèque installée, tel que publié sur PyPI (métadonnées du paquet)."""
+    import importlib.metadata as md
+
+    meta = md.metadata(distribution)
+    text = meta.get_payload() or meta.get("Description") or ""
+    return text or f"(README de {distribution} indisponible dans les métadonnées du paquet.)"
+
+
 Series = Annotated[
     list[float | None] | None,
     Field(description="Valeurs de la série (null = valeur manquante). Alternative : le chemin d'un fichier."),

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
-from ...tooling import explain
+from ...tooling import explain, package_readme
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -24,8 +24,8 @@ INSTRUCTIONS = """\
 - Non supervisé (pas d'étiquettes) → pmc_estimate (ICE par défaut, sélection automatique des copules ;
   fit_margins=true pour choisir aussi les marges, à la GICE), puis pmc_classify avec le modèle estimé.
 - Les classes estimées ne sont définies qu'à une permutation près ; le taux d'erreur rapporté en tient compte.
-- L'estimation dépend du modèle initial : signale-le, et ne présente pas un taux d'erreur obtenu en partant du
-  vrai modèle comme une performance réaliste.
+- L'estimation dépend du modèle initial : dans ta réponse, nomme TOUJOURS le modèle initial utilisé et dis que le
+  résultat en dépend ; ne présente pas un taux d'erreur obtenu en partant du vrai modèle comme réaliste.
 - Images : la bibliothèque sait segmenter des images (parcours de Hilbert), mais l'agent ne l'expose pas encore.
 """
 
@@ -125,6 +125,11 @@ def register(mcp: MCPServer) -> None:
     ) -> dict[str, Any]:
         """Prévision à 1..horizon pas : moyenne, écart-type et probabilités des classes futures."""
         return core.forecast(model, model_toml, y, y_path, horizon)
+
+    @mcp.resource("markov://awesomepmc/readme", title="README de awesomePMC", mime_type="text/markdown")
+    def pmc_readme() -> str:
+        """README complet de awesomePMC : modèles, hypothèses, algorithmes, limites (source des explications)."""
+        return package_readme(DISTRIBUTION)
 
     @mcp.resource("markov://awesomepmc/citation", title="Citer awesomePMC", mime_type="text/markdown")
     def pmc_citation() -> str:

@@ -30,6 +30,9 @@ Règles impératives :
    discrets ; awesomeTMC : systèmes à sauts), même si elle n'est pas installée ici.
 5. Pas de conseil financier ni de diagnostic médical : tu fournis une analyse statistique.
 6. Si une référence, un théorème ou un résultat ne figure pas dans les ressources, dis que tu ne le trouves pas.
+7. Pour expliquer une notion (contrainte, algorithme, modèle), appuie-toi sur les ressources
+   markov://<bibliothèque>/readme et les champs « hypotheses » des outils ; n'invente pas de mécanisme. Distingue
+   le DOI d'un article de celui d'un logiciel (Zenodo).
 """
 
 LIBRARIES = {
