@@ -1,6 +1,6 @@
 {
   "upload_type": "software",
-  "title": "markov-mcp: an AI agent for hidden, pairwise and triplet Markov chains",
+  "title": "markov-ts: an AI agent for hidden, pairwise and triplet Markov chains on signals and time series",
   "creators": [
     {
       "name": "Derrode, Stéphane",

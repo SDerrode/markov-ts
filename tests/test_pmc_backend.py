@@ -6,12 +6,12 @@ import pandas as pd
 import pytest
 from conftest import call_tool, read_resource
 
-from markov_mcp.backends import pmc as pmc_backend
+from markov_ts.backends import pmc as pmc_backend
 
 _ok, _why = pmc_backend.available()
 pytestmark = pytest.mark.skipif(not _ok, reason=f"backend awesomepmc indisponible : {_why}")
 
-from markov_mcp.server import mcp  # noqa: E402
+from markov_ts.server import mcp  # noqa: E402
 
 
 def call(name, args=None):

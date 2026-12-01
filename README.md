@@ -1,14 +1,14 @@
-# markov-mcp
+# markov-ts
 
-<!-- mcp-name: io.github.SDerrode/markov-mcp -->
+<!-- mcp-name: io.github.SDerrode/markov-ts -->
 
-[![CI](https://github.com/SDerrode/markov-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/SDerrode/markov-mcp/actions/workflows/ci.yml)
+[![CI](https://github.com/SDerrode/markov-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/SDerrode/markov-ts/actions/workflows/ci.yml)
 [![License: AGPL v3+](https://img.shields.io/badge/license-AGPL%20v3%2B-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-6f42c1.svg)](https://modelcontextprotocol.io)
 
-**An AI agent for hidden, pairwise and triplet Markov chains.**
+**An AI agent for hidden, pairwise and triplet Markov chains on signals and time series.**
 
-`markov-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server. It exposes the reference
+`markov-ts` is a [Model Context Protocol](https://modelcontextprotocol.io) server. It exposes the reference
 implementations of the *Markov* library family (Pieczynski, Derrode and co-authors) as tools that an AI
 assistant such as Claude can call. You ask in plain language, for example *"Is a classical HMM enough for my
 series, or do I need a pairwise chain?"*. The agent then runs the published algorithms on your data and
@@ -37,12 +37,12 @@ Each library is an optional *backend*. The server activates only the ones instal
 
 | Library | Model | Tools | Install |
 |---|---|---|---|
-| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), six smoothers, back-action test | 6 `pkf_*` | `markov-mcp[pkf]` |
-| [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-mcp[pmc]` |
-| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 5 `tmc_*` | `markov-mcp[tmc]` (Python ≥ 3.14) |
+| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), six smoothers, back-action test | 6 `pkf_*` | `markov-ts[pkf]` |
+| [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-ts[pmc]` |
+| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 5 `tmc_*` | `markov-ts[tmc]` (Python ≥ 3.14) |
 | [pmmforecast](https://doi.org/10.1109/MCSI60294.2023.00009) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | from sources, ≥ 0.25 (not public yet) |
 
-Run `markov-mcp --status` to see which backends are active.
+Run `markov-ts --status` to see which backends are active.
 
 ### awesomepkf — pairwise Kalman filtering
 
@@ -99,9 +99,9 @@ and two **prompts** (`choisir_modele`, `reproduire_article`).
 ## Installation
 
 ```bash
-pip install "markov-mcp[all]"     # server + awesomepkf, awesomepmc, awesometmc (the latter on Python >= 3.14)
-pip install "markov-mcp[pmc]"     # or only the libraries you need
-markov-mcp --status
+pip install "markov-ts[all]"     # server + awesomepkf, awesomepmc, awesometmc (the latter on Python >= 3.14)
+pip install "markov-ts[pmc]"     # or only the libraries you need
+markov-ts --status
 ```
 
 pmmforecast (≥ 0.25) is not public yet. If you have its sources: `pip install -e /path/to/pmmforecast`.
@@ -111,7 +111,7 @@ pmmforecast (≥ 0.25) is not public yet. If you have its sources: `pip install 
 **Claude Code**
 
 ```bash
-claude mcp add markov -- markov-mcp
+claude mcp add markov-ts -- markov-ts
 ```
 
 or commit a project-level `.mcp.json` (see [`examples/mcp.json`](examples/mcp.json)).
@@ -119,9 +119,9 @@ or commit a project-level `.mcp.json` (see [`examples/mcp.json`](examples/mcp.js
 **Claude Desktop**: add the server to `claude_desktop_config.json` (see
 [`examples/claude_desktop_config.json`](examples/claude_desktop_config.json)), then restart Claude Desktop.
 
-**Any MCP client**: `markov-mcp` speaks stdio. `markov-mcp --http 8765` serves Streamable HTTP on `127.0.0.1`.
+**Any MCP client**: `markov-ts` speaks stdio. `markov-ts --http 8765` serves Streamable HTTP on `127.0.0.1`.
 
-Generated files (CSV) go to `$MARKOV_MCP_OUTPUT` (default: `./markov_mcp_outputs`).
+Generated files (CSV) go to `$MARKOV_TS_OUTPUT` (default: `./markov_ts_outputs`).
 
 ### Things to ask
 
@@ -138,8 +138,8 @@ Generated files (CSV) go to `$MARKOV_MCP_OUTPUT` (default: `./markov_mcp_outputs
 ## Development
 
 ```bash
-git clone https://github.com/SDerrode/markov-mcp.git
-cd markov-mcp
+git clone https://github.com/SDerrode/markov-ts.git
+cd markov-ts
 uv venv --python 3.14 && uv pip install -e ".[dev,all]"
 uv pip install -e ../pmmforecast        # optional (>= 0.25): enables the pmmforecast backend and its tests
 pytest                                   # fast tests; backend tests are skipped if the library is absent
@@ -149,7 +149,7 @@ ruff check src tests
 
 Backend tests are numbered after the **evaluation question set** (Q1, Q2, Q8, …) of the project's
 feasibility study. Each question has a reference answer taken from a published result. Adding a backend means
-adding a module in `src/markov_mcp/backends/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+adding a module in `src/markov_ts/backends/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Citation
 

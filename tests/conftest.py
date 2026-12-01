@@ -12,7 +12,7 @@ from mcp import Client
 
 @pytest.fixture(autouse=True)
 def _outputs(tmp_path, monkeypatch):
-    monkeypatch.setattr("markov_mcp.common.OUTPUT_DIR", tmp_path)
+    monkeypatch.setattr("markov_ts.common.OUTPUT_DIR", tmp_path)
 
 
 def call_tool(server, name: str, args: dict[str, Any] | None = None) -> dict[str, Any]:

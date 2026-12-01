@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 from conftest import call_tool, read_resource
 
-from markov_mcp.backends import pkf as pkf_backend
+from markov_ts.backends import pkf as pkf_backend
 
 _ok, _why = pkf_backend.available()
 pytestmark = pytest.mark.skipif(not _ok, reason=f"backend awesomepkf indisponible : {_why}")
 
-from markov_mcp.server import mcp  # noqa: E402
+from markov_ts.server import mcp  # noqa: E402
 
 Q = [[0.10, 0.05], [0.05, 0.10]]
 CLASSICAL = [[0.6, 0.0], [0.3, 0.0]]

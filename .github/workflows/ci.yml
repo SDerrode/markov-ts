@@ -1,9 +1,9 @@
 # ----------------------------------------------------------------------------
-# CI for markov-mcp
+# CI for markov-ts
 #
 #   lint   — ruff (no autofix).
 #   smoke  — build sdist + wheel (wheel built from the sdist), twine check,
-#            install the wheel with no backend, check `markov-mcp --status`
+#            install the wheel with no backend, check `markov-ts --status`
 #            and that the server starts.
 #   test   — pytest on Python 3.11 and 3.14, with the backends published on
 #            PyPI (extra `all`: awesomepkf, awesomepmc, and awesometmc on
@@ -69,9 +69,9 @@ jobs:
       - name: Console script and server start-up
         run: |
           cd "$RUNNER_TEMP"
-          markov-mcp --version
-          markov-mcp --status
-          python -c "from markov_mcp.server import mcp; print('server OK:', mcp.name)"
+          markov-ts --version
+          markov-ts --status
+          python -c "from markov_ts.server import mcp; print('server OK:', mcp.name)"
 
   test:
     name: pytest (Python ${{ matrix.python }})
@@ -94,6 +94,6 @@ jobs:
           pip install --upgrade pip
           pip install -e ".[dev,all]"
       - name: Backends detected
-        run: markov-mcp --status
+        run: markov-ts --status
       - name: Tests
         run: pytest -ra

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Project renamed from `markov-mcp` to **markov-ts** before any public release: distribution, command
+  and MCP server `markov-ts`, import package `markov_ts`, output variable `MARKOV_TS_OUTPUT`. The
+  resource URIs keep the `markov://` scheme.
+
 ## [0.2.0] — 2026-12-01
 
 Phase 2: the four Markov libraries are connected.
@@ -38,9 +43,9 @@ Phase 2: the four Markov libraries are connected.
 First version: the pilot of the agent, with the pmmforecast backend.
 
 ### Added
-- MCP server `markov` (stdio and Streamable HTTP), built on the MCP Python SDK 2.x.
-- Optional backend architecture (`markov_mcp.backends`): a backend's tools are registered only when its
-  library is installed; `markov-mcp --status` lists them; the `markov://ecosysteme` resource describes the
+- MCP server `markov-ts` (stdio and Streamable HTTP), built on the MCP Python SDK 2.x.
+- Optional backend architecture (`markov_ts.backends`): a backend's tools are registered only when its
+  library is installed; `markov-ts --status` lists them; the `markov://ecosysteme` resource describes the
   four libraries and their state.
 - **pmmforecast** backend: 11 tools (`pmm_check_model`, `pmm_simulate`, `pmm_fit`, `pmm_lrt_hmm_vs_pmm`,
   `pmm_diagnostics`, `pmm_normality_check`, `pmm_filter`, `pmm_forecast`, `pmm_theoretical_mse`,

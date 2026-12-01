@@ -3,10 +3,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "markov-mcp"
-# Single source of truth: src/markov_mcp/__init__.py::__version__ (see [tool.hatch.version]).
+name = "markov-ts"
+# Single source of truth: src/markov_ts/__init__.py::__version__ (see [tool.hatch.version]).
 dynamic = ["version"]
-description = "MCP server turning the Markov libraries (hidden, pairwise and triplet Markov chains) into tools for AI agents such as Claude."
+description = "AI agent (MCP server) for hidden, pairwise and triplet Markov chains on signals and time series: the Markov libraries as tools for assistants such as Claude."
 readme = "README.md"
 license = "AGPL-3.0-or-later"   # SPDX expression (PEP 639)
 license-files = ["LICENSE"]
@@ -55,23 +55,23 @@ dependencies = [
 pkf = ["awesomepkf>=2.17"]
 pmc = ["awesomepmc>=1.6.1"]
 tmc = ["awesometmc>=3.4; python_version >= '3.14'"]   # awesometmc requires Python >= 3.14
-all = ["markov-mcp[pkf,pmc,tmc]"]
+all = ["markov-ts[pkf,pmc,tmc]"]
 dev = ["pytest>=8", "ruff>=0.6", "build", "twine"]
 
 [project.scripts]
-markov-mcp = "markov_mcp.server:main"
+markov-ts = "markov_ts.server:main"
 
 [project.urls]
-Homepage = "https://github.com/SDerrode/markov-mcp"
-Repository = "https://github.com/SDerrode/markov-mcp"
-Issues = "https://github.com/SDerrode/markov-mcp/issues"
-Changelog = "https://github.com/SDerrode/markov-mcp/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/SDerrode/markov-ts"
+Repository = "https://github.com/SDerrode/markov-ts"
+Issues = "https://github.com/SDerrode/markov-ts/issues"
+Changelog = "https://github.com/SDerrode/markov-ts/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]
-path = "src/markov_mcp/__init__.py"
+path = "src/markov_ts/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/markov_mcp"]
+packages = ["src/markov_ts"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/", "tests/", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff"]

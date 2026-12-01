@@ -15,7 +15,7 @@ dist/
 htmlcov/
 
 # Outputs written by the server
-markov_mcp_outputs/
+markov_ts_outputs/
 outputs/
 
 # OS / editors

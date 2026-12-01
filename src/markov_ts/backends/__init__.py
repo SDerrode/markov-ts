@@ -1,7 +1,7 @@
 """Backends : une bibliothèque Markov = un module qui sait dire s'il est disponible et s'enregistrer.
 
 Chaque backend expose :
-- ``NAME``, ``DISTRIBUTION`` (nom PyPI), ``EXTRA`` (extra pip de markov-mcp), ``SUMMARY`` ;
+- ``NAME``, ``DISTRIBUTION`` (nom PyPI), ``EXTRA`` (extra pip de markov-ts), ``SUMMARY`` ;
 - ``available() -> tuple[bool, str]`` : disponibilité, et raison sinon ;
 - ``register(mcp)`` : déclare ses outils, ressources et prompts.
 

@@ -1,11 +1,11 @@
 {
   "mcpServers": {
-    "markov": {
+    "markov-ts": {
       "type": "stdio",
-      "command": "markov-mcp",
+      "command": "markov-ts",
       "args": [],
       "env": {
-        "MARKOV_MCP_OUTPUT": "./markov_mcp_outputs"
+        "MARKOV_TS_OUTPUT": "./markov_ts_outputs"
       }
     }
   }

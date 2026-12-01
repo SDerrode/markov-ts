@@ -14,12 +14,12 @@ import numpy as np
 import pytest
 from mcp import Client
 
-from markov_mcp.backends import pmm as pmm_backend
+from markov_ts.backends import pmm as pmm_backend
 
 _ok, _why = pmm_backend.available()
 pytestmark = pytest.mark.skipif(not _ok, reason=f"backend pmmforecast indisponible : {_why}")
 
-from markov_mcp.server import mcp  # noqa: E402
+from markov_ts.server import mcp  # noqa: E402
 
 STRICT_HMM = dict(a=0.7, b=0.3, c=0.7 * 0.09, d=0.21, e=0.21)
 PAPER_PMM = dict(a=0.9, b=-0.2, c=0.036, d=-0.38, e=-0.58)

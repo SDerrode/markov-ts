@@ -1,6 +1,6 @@
-"""Serveur MCP « markov » : un agent pour les chaînes de Markov cachées, couples et triplets.
+"""Serveur MCP « markov-ts » : un agent pour les chaînes de Markov cachées, couples et triplets sur séries temporelles.
 
-Lancement : ``markov-mcp`` (stdio) ou ``markov-mcp --http 8765`` (streamable HTTP sur 127.0.0.1).
+Lancement : ``markov-ts`` (stdio) ou ``markov-ts --http 8765`` (streamable HTTP sur 127.0.0.1).
 """
 
 from __future__ import annotations
@@ -15,7 +15,8 @@ from . import __version__
 from .backends import BackendStatus, discover
 
 GENERAL_INSTRUCTIONS = """\
-Tu es l'agent « Markov » : tu fais vivre les travaux sur les chaînes de Markov cachées, couples et triplets
+Tu es l'agent « markov-ts » : tu fais vivre les travaux sur les chaînes de Markov cachées, couples et triplets,
+appliquées aux signaux et aux séries temporelles
 (W. Pieczynski, S. Derrode et coll.). Chaque bibliothèque installée apporte ses outils ; la ressource
 markov://ecosysteme dit lesquelles sont actives.
 
@@ -54,7 +55,7 @@ def _ecosystem(statuses: list[BackendStatus]) -> str:
         elif s.available:
             state = "**active**"
         else:
-            hint = f" (`pip install \"markov-mcp[{s.extra}]\"`)" if s.extra else ""
+            hint = f" (`pip install \"markov-ts[{s.extra}]\"`)" if s.extra else ""
             state = f"inactive — {s.reason}{hint}"
         lines.append(f"| {dist} | {model} | {where} | {state} |")
     lines += [
@@ -75,8 +76,8 @@ def build_server() -> MCPServer:
         instructions += "\nAucune bibliothèque n'est installée : seule la ressource markov://ecosysteme est disponible.\n"
 
     server = MCPServer(
-        name="markov",
-        title="Agent Markov — chaînes cachées, couples et triplets",
+        name="markov-ts",
+        title="markov-ts — chaînes de Markov cachées, couples et triplets pour les séries temporelles",
         instructions=instructions,
         version=__version__,
     )
@@ -95,9 +96,9 @@ mcp = build_server()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serveur MCP de l'agent Markov")
+    parser = argparse.ArgumentParser(description="Serveur MCP markov-ts (chaînes de Markov cachées, couples et triplets)")
     parser.add_argument("--http", type=int, metavar="PORT", help="servir en streamable HTTP sur ce port (sinon stdio)")
-    parser.add_argument("--version", action="version", version=f"markov-mcp {__version__}")
+    parser.add_argument("--version", action="version", version=f"markov-ts {__version__}")
     parser.add_argument("--status", action="store_true", help="afficher les bibliothèques détectées et quitter")
     args = parser.parse_args()
     if args.status:

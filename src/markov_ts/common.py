@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-OUTPUT_DIR = Path(os.environ.get("MARKOV_MCP_OUTPUT", Path.cwd() / "markov_mcp_outputs"))
+OUTPUT_DIR = Path(os.environ.get("MARKOV_TS_OUTPUT", Path.cwd() / "markov_ts_outputs"))
 
 # Taille au-delà de laquelle on n'inclut plus les tableaux complets dans la réponse JSON.
 MAX_INLINE = 200

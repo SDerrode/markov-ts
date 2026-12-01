@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "markov": {
-      "command": "/absolute/path/to/venv/bin/markov-mcp",
+    "markov-ts": {
+      "command": "/absolute/path/to/venv/bin/markov-ts",
       "args": [],
       "env": {
-        "MARKOV_MCP_OUTPUT": "/absolute/path/to/markov_mcp_outputs"
+        "MARKOV_TS_OUTPUT": "/absolute/path/to/markov_ts_outputs"
       }
     }
   }

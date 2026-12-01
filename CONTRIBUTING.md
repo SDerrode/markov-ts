@@ -1,4 +1,4 @@
-# Contributing to markov-mcp
+# Contributing to markov-ts
 
 ## Set-up
 
@@ -11,7 +11,7 @@ pytest && ruff check src tests
 ## How the server is organised
 
 ```
-src/markov_mcp/
+src/markov_ts/
 ├── server.py          # builds the MCP server, general agent rules, markov://ecosysteme
 ├── tooling.py         # explain() decorator (errors reach the agent), shared argument types
 ├── common.py          # series loading, CSV outputs, warning capture and filtering
@@ -24,7 +24,7 @@ src/markov_mcp/
 
 ## Adding a backend (a new library)
 
-1. Create `src/markov_mcp/backends/<name>/` with the same interface as `pmm/`:
+1. Create `src/markov_ts/backends/<name>/` with the same interface as `pmm/`:
    - `available()` returns `(False, reason)` when the library is missing or unusable, so the server still
      starts without it;
    - `register(mcp)` declares the tools (prefix `<name>_`), resources (`markov://<library>/…`) and prompts;

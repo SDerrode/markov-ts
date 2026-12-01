@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 from mcp import Client
 
-from markov_mcp.backends import discover
-from markov_mcp.common import finish, load_series
-from markov_mcp.server import GENERAL_INSTRUCTIONS, build_server
+from markov_ts.backends import discover
+from markov_ts.common import finish, load_series
+from markov_ts.server import GENERAL_INSTRUCTIONS, build_server
 
 
 def test_le_serveur_demarre_et_expose_l_ecosysteme():

@@ -1,6 +1,6 @@
-# Citation metadata for markov-mcp — keep in step with .zenodo.json (2026-12-01).
+# Citation metadata for markov-ts — keep in step with .zenodo.json (2026-12-01).
 cff-version: 1.2.0
-title: "markov-mcp — an AI agent for hidden, pairwise and triplet Markov chains"
+title: "markov-ts — an AI agent for hidden, pairwise and triplet Markov chains on signals and time series"
 message: >-
   If you use this software, please cite the papers of the Markov libraries you used
   through it, and this software record.
@@ -10,7 +10,7 @@ authors:
     given-names: Stéphane
     affiliation: "École Centrale de Lyon, LIRIS UMR CNRS 5205"
     orcid: "https://orcid.org/0000-0002-2865-2057"
-repository-code: "https://github.com/SDerrode/markov-mcp"
+repository-code: "https://github.com/SDerrode/markov-ts"
 license: AGPL-3.0-or-later
 version: "0.2.0"
 date-released: "2026-12-01"
