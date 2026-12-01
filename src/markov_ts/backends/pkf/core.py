@@ -763,3 +763,154 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
                   + ". À droite : nombre de modèles où le lisseur abandonne ou rend une covariance indéfinie"
                   + (" (somme des deux en fonction du paramètre)" if len(values) > 1 else "") + ".")
         return finish(res, col)
+
+
+# --------------------------------------------------------------------------- reproduction de l'article TSP
+
+TSP_EXPERIENCES = {
+    "illustration": "modèle couple x1/y1 avec rétroaction, graine 42 (Table III ; Table V pour EKF/UKF sur le modèle "
+                    "augmenté), puis MSE sur n_seeds graines",
+    "multiplicatif": "bruit d'observation multiplicatif : MSE et NEES de l'EPKF, de l'UPKF et de l'UKF sur le modèle "
+                     "augmenté en fonction de σ_{v^y} (Table IV, Fig. 2)",
+    "retroaction": "force b de la rétroaction y -> x : EPKF et UPKF contre un EKF naïf sur le modèle de Markov mal "
+                   "spécifié (Fig. 3)",
+}
+
+
+def _tsp_sweep(rows: list[dict[str, Any]], key: str, values, filters: tuple[str, ...]) -> list[dict[str, Any]]:
+    from . import tsp
+
+    out = []
+    for v in values:
+        rs = [r for r in rows if r[key] == v]
+        ok = [r for r in rs if "echec" not in r]
+        line: dict[str, Any] = {key: v}
+        if key == "q_y":
+            line = {"sigma_vy": round(float(np.sqrt(v)), 3), "q_y": v}
+        for f in filters:
+            for m, name in (("mse_total", "mse"), ("nees_mean", "nees")):
+                s = tsp.mean_std([r[f][m] for r in ok])
+                line[f"{name}_{f}"] = {"moyenne": _sig(s["moyenne"]), "ecart_type": _sig(s["ecart_type"])}
+        line["graines"] = len(ok)
+        if len(ok) < len(rs):
+            line["graines_ecartees"] = [{"graine": r["graine"], "echec": r["echec"]} for r in rs if "echec" in r]
+        out.append(line)
+    return out
+
+
+def _sig(x, n: int = 4):
+    if x is None or isinstance(x, int):
+        return x
+    return float(f"{x:.{n}g}")
+
+
+def _tsp_sweep_figure(stem: str, title: str, xs, table, xkey: str, xlabel: str, filters, log: bool) -> str:
+    fig, axes = fg._figure(1, 2, height=3.4, width=11.0)
+    for ax, m, lab in ((axes[0, 0], "mse", "MSE"), (axes[0, 1], "nees", "NEES moyen")):
+        for i, f in enumerate(filters):
+            mean = np.array([row[f"{m}_{f}"]["moyenne"] or np.nan for row in table], dtype=float)
+            sd = np.array([row[f"{m}_{f}"]["ecart_type"] or np.nan for row in table], dtype=float)
+            ax.plot(xs, mean, "o-", color=fg.PALETTE[i], label=f, linewidth=1.5,
+                    linestyle="--" if f == "UPKF" else "-")
+            if not log:
+                ax.fill_between(xs, mean - sd, mean + sd, color=fg.PALETTE[i], alpha=0.15, linewidth=0)
+        if m == "nees":
+            ax.axhline(1.0, color="black", linestyle=":", linewidth=1, label="idéal (1)")
+        if log:
+            ax.set_yscale("log")
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(lab + (" (échelle log)" if log else ""))
+        ax.grid(alpha=0.3, which="both")
+        ax.legend(fontsize=8)
+    fig.suptitle(title, fontsize=11)
+    return fg._save(fig, stem)
+
+
+def reproduce_tsp(experience: str = "illustration", n_seeds: int = 30) -> dict[str, Any]:
+    """Section « Simulation Results » de l'article soumis à IEEE TSP (filtres couples non linéaires)."""
+    import os
+
+    from . import tsp
+
+    if experience not in TSP_EXPERIENCES:
+        raise ValueError(f"experience doit valoir {', '.join(TSP_EXPERIENCES)}.")
+    if not 1 <= n_seeds <= 30:
+        raise ValueError("n_seeds doit être entre 1 et 30 (30 dans l'article).")
+    workers = max(1, min(10, (os.cpu_count() or 2) - 1))
+    with guarded(LOGGERS) as col:
+        t0 = time.perf_counter()
+        res: dict[str, Any] = {"experience": experience, "description": TSP_EXPERIENCES[experience], "N": tsp.N,
+                               "points_sigma": f"{tsp.SIGMA_SET} (UPKF et UKF)"}
+        if experience == "illustration":
+            one = tsp.illustration_one(tsp.SEED_ILLUSTRATION)
+            table = {f: {k: _sig(v) for k, v in one[f].items()} if "echec" not in one[f] else one[f]
+                     for f in ("EPKF", "UPKF", "PPF")}
+            res["modele"] = ("model_x1_y1_pairwise : g_x = 0.5x + 3 tanh(y) + v^x, g_y = 0.4y + 2 sin(x/20) + v^y, "
+                             "bruits corrélés ; PPF à 500 particules")
+            res[f"table_graine_{tsp.SEED_ILLUSTRATION}"] = table
+            res["modele_augmente"] = {f: ({k: _sig(v) for k, v in one[f].items() if k in ("mse_total", "mae_total")}
+                                          if "echec" not in one[f] else one[f]) for f in ("EKF-aug", "UKF-aug")}
+            seeds = list(range(n_seeds))
+            runs = tsp.run_parallel(tsp.illustration_seed, seeds, workers)
+            res["mse_sur_graines"] = {
+                "graines": f"0 à {n_seeds - 1}",
+                **{f: {k: _sig(v) for k, v in tsp.mean_std([r[f]["mse_total"] for r in runs if f in r]).items()}
+                   for f in ("EPKF", "UPKF", "PPF")},
+                "toutes_confondues": {k: _sig(v) for k, v in tsp.mean_std(
+                    [r[f]["mse_total"] for r in runs for f in ("EPKF", "UPKF", "PPF") if f in r]).items()},
+                "note": "Le manuscrit ne précise pas quelles graines il répète : ici 0 à n_seeds − 1. Un écart à la "
+                        "troisième décimale avec la valeur publiée peut venir de ce choix.",
+            }
+            x, y, xh = one["_x"], one["_y"], one["_xhat_EPKF"]
+            fg.attach(res, lambda: fg.timeseries("tsp_illustration", "Article TSP, Fig. 1 : modèle couple non linéaire, graine 42", [
+                fg.Panel([fg.Line(y, "y observé", color=fg.PALETTE[1])], ylabel="y"),
+                fg.Panel([fg.Line(x, "x vrai", color="black", width=2.0, alpha=0.35),
+                          fg.Line(xh, "x̂ EPKF", color=fg.PALETTE[0])], ylabel="x"),
+            ], max_points=300), "En haut : observations simulées ; en bas : état vrai et estimation filtrée de l'EPKF "
+                "(l'UPKF et le PPF donnent des courbes indiscernables, voir « table_graine_42 ») ; 300 premiers instants.")
+        elif experience == "multiplicatif":
+            rows = tsp.run_parallel(tsp.multip_one, [(q, s) for q in tsp.QY_MULTIP for s in range(n_seeds)], workers)
+            filters = ("EPKF", "UPKF", "UKF-aug")
+            table = _tsp_sweep(rows, "q_y", tsp.QY_MULTIP, filters)
+            res["modele"] = ("model_x1_y1_multiplicative : g_y = 0.4y + 2 sin(x/20) + (1 + x²) v^y, q_x = 0.04 ; UKF-aug "
+                             "= UKF sur le modèle augmenté (points sigma dans R⁴ au lieu de R³ pour l'UPKF)")
+            res["resultats"] = table
+            res["lecture"] = "Un filtre bien calibré a un NEES moyen proche de 1 (dimension de x) ; NEES ≫ 1 : filtre trop confiant."
+            fg.attach(res, lambda: _tsp_sweep_figure(
+                "tsp_multiplicatif", f"Article TSP, Fig. 2 : bruit multiplicatif ({n_seeds} graines, N = {tsp.N})",
+                [r["sigma_vy"] for r in table], table, "sigma_vy", r"$\sigma_{v^y}$", filters, log=False),
+                "À gauche la MSE, à droite le NEES moyen, en fonction de l'écart type σ_{v^y} du bruit d'observation ; "
+                "bandes : ± 1 écart type sur les graines ; pointillé : NEES idéal 1. EPKF et UPKF sont superposés.")
+        else:
+            rows = tsp.run_parallel(tsp.backaction_one, [(b, s) for b in tsp.B_VALUES for s in range(n_seeds)], workers)
+            filters = ("EPKF", "UPKF", "EKF-naif")
+            table = _tsp_sweep(rows, "b", tsp.B_VALUES, filters)
+            res["modele"] = ("model_x1_y1_pairwise_param : g_x = 0.5x + b tanh(y) + v^x, g_y = 0.4y + 2 sin(x/20) + v^y, "
+                             f"q_x = {tsp.Q_X}, q_y = {tsp.Q_Y} ; EKF naïf : f(x) = 0.5x, h(x) = 2 sin(x/20) "
+                             "(ignore la rétroaction et la mémoire de y)")
+            res["resultats"] = table
+            ref = next((r for r in table if r["b"] == 3.0), None)
+            if ref and ref["mse_EPKF"]["moyenne"]:
+                res["rapport_mse_naif_sur_EPKF_b3"] = _sig(ref["mse_EKF-naif"]["moyenne"] / ref["mse_EPKF"]["moyenne"], 3)
+            fg.attach(res, lambda: _tsp_sweep_figure(
+                "tsp_retroaction", f"Article TSP, Fig. 3 : rétroaction y -> x ({n_seeds} graines, N = {tsp.N})",
+                list(tsp.B_VALUES), table, "b", "coefficient de couplage b", filters, log=True),
+                "À gauche la MSE, à droite le NEES moyen (échelles logarithmiques), en fonction du couplage b ; "
+                "pointillé : NEES idéal 1. EPKF et UPKF sont superposés.")
+        res["temps_s"] = round(time.perf_counter() - t0, 1)
+        res["comparer_avec"] = (
+            "Étape suivante obligatoire avant de conclure : lire la section « Simulation Results » de l'article "
+            "(doc_search('simulation results EPKF UPKF NEES') dans le document tsp-pkf-non-lineaire, puis doc_read) et "
+            "comparer chaque valeur publiée (tableaux et valeurs citées dans le texte) à la valeur calculée ici. Sans "
+            "accès au manuscrit, dire que la comparaison n'a pas été faite."
+        )
+        res["non_couvert"] = (
+            "Données réelles S&P 500 (section « Real Data Experiment » : téléchargement Yahoo Finance et apprentissage "
+            "d'un réseau de neurones), modèles de dimension supérieure du supplément (Sec. S-V) et temps de calcul par "
+            "pas (Table II, dépendants de la machine) : non reproduits par cet outil."
+        )
+        res["source"] = ("markov_ts.backends.pkf.tsp (réécriture des scripts des auteurs livrés avec awesomePKF : "
+                         "prg/run_paper_section4.py, …_multip.py, …_backaction.py)")
+        res["article"] = PAPER_NL
+        res["logiciel"] = SOFTWARE
+        return finish(res, col)

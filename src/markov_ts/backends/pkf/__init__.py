@@ -26,6 +26,9 @@ INSTRUCTIONS = """\
 - Lisseurs linéaires (RTS, BF, MBF, MF, DWY, VAR) → pkf_smooth ; ils sont équivalents en arithmétique exacte, mais
   pas numériquement dans les régimes difficiles (loi a priori large, bruit d'état évanescent, bruits très corrélés,
   pôles proches du cercle unité) : voir la lettre SPL.
+- Reproduire les simulations de l'article TSP (filtres couples non linéaires) → pkf_reproduce_tsp, une expérience
+  par appel (illustration, multiplicatif, retroaction), PUIS lis la section « Simulation Results » du manuscrit
+  (doc_search puis doc_read) et compare valeur par valeur. Mêmes règles que pour SPL ci-dessous.
 - Reproduire la lettre SPL (six lisseurs contre une référence exacte) → pkf_reproduce_spl, un régime par appel
   (D, S, C, U) ; famille='classique' pour les modèles y = Hx + v (paragraphe « Classical models »). PUIS lis
   la section « Accuracy against an exact reference » du manuscrit (doc_search puis doc_read,
@@ -126,6 +129,17 @@ def register(mcp: MCPServer) -> None:
         """Lissage hors ligne d'un modèle couple linéaire : MSE du filtre contre celle des lisseurs, gain du lissage et
         écart entre les variantes (équivalentes en théorie)."""
         return core.smooth(model, linear, N, seed, methods)
+
+    @mcp.tool(title="Reproduire l'article TSP (filtres non linéaires)")
+    @explain
+    def pkf_reproduce_tsp(
+        experience: Annotated[str, Field(description="'illustration' (Tables III et V, graine 42, puis MSE sur n_seeds graines), 'multiplicatif' (bruit multiplicatif, Table IV et Fig. 2) ou 'retroaction' (couplage b, Fig. 3).")] = "illustration",
+        n_seeds: Annotated[int, Field(ge=1, le=30, description="Graines par point (30 dans l'article ; ≈ 30 à 40 s par expérience avec 30).")] = 30,
+    ) -> dict[str, Any]:
+        """Reproduit la section « Simulation Results » de l'article soumis à IEEE TSP (extensions non linéaires du
+        filtre de Kalman couple) : EPKF, UPKF, PPF et filtres classiques sur modèle augmenté ou mal spécifié ; MSE,
+        MAE, NEES, NIS, figure."""
+        return core.reproduce_tsp(experience, n_seeds)
 
     @mcp.tool(title="Reproduire la lettre SPL (six lisseurs)")
     @explain

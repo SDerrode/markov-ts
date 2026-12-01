@@ -37,7 +37,7 @@ Each library is an optional *backend*. The server activates only the ones instal
 
 | Library | Model | Tools | Install |
 |---|---|---|---|
-| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), linear and nonlinear smoothers, back-action test | 8 `pkf_*` | `markov-ts[pkf]` |
+| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), linear and nonlinear smoothers, back-action test | 9 `pkf_*` | `markov-ts[pkf]` |
 | [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-ts[pmc]` |
 | [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 6 `tmc_*` | `markov-ts[tmc]` (Python ≥ 3.14) |
 | [pmmforecast](https://doi.org/10.1109/MCSI60294.2023.00009) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | from sources, ≥ 0.25 (not public yet) |
@@ -53,6 +53,7 @@ Run `markov-ts --status` to see which backends are active.
 | `pkf_compare_filters` | EPKF / UPKF / PPF (/ UKF / PF) on simulated data, averaged over `n_seeds` simulations (default 5): MSE and its spread, wins per seed, NEES, run time; numerical failures reported |
 | `pkf_smooth` | The six linear smoothers (RTS, BF, MBF, MF, DWY, VAR): smoothing gain and agreement between them |
 | `pkf_smooth_nonlinear` | Nonlinear smoothers EPKS, UPKS, particle smoother PPS (and UKS on non-pairwise models), over `n_seeds` simulations: filtering vs smoothing MSE, gain, time; a smoother that degrades the estimate is flagged |
+| `pkf_reproduce_tsp` | Reproduces the simulation section of the paper submitted to IEEE TSP: the illustration model (Tables III and V, then the MSE over 30 seeds), the multiplicative-noise experiment (Table IV, Fig. 2) and the back-action experiment against a misspecified Markov EKF (Fig. 3); one experiment per call, ≈ 30–50 s |
 | `pkf_reproduce_spl` | Reproduces the experiment of the letter submitted to IEEE SPL: the six linear smoothers against an exact 60-digit reference on 80 random pairwise models, one stress regime per call (broad prior, vanishing state noise, correlated noise, poles near the unit circle), on the pairwise models or on the textbook models `y = Hx + v` (`famille="classique"`): aborts, indefinite covariances, covariance and mean errors, figure (≈ 30 s per parameter value) |
 | `pkf_backaction_test` | Likelihood-ratio test of measurement back-action (`A_xy = 0`), partial EM |
 | `pkf_filter` | Filter a real 1-D observation series |

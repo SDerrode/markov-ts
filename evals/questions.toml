@@ -281,3 +281,13 @@ figure = true
 numbers = [{value = 42, tol = 0}]
 contains_any = ["classique", "Hx"]
 forbid = ["(publié|paru|accepté) (dans|à|en)", "published in"]
+
+[[question]]
+id = "QT1"
+categorie = "reproduction"
+question = "Reproduis l'expérience sur la rétroaction (couplage b) de l'article sur les filtres de Kalman couples non linéaires soumis à IEEE TSP, et compare aux valeurs du manuscrit."
+tools_all = ["pkf_reproduce_tsp", "doc_read"]
+figure = true
+numbers = [{value = 2126, tol = 5}, {value = 59, tol = 1}]
+contains_any = ["coïncid", "identique", "concord", "retrouv", "conform", "accord"]
+forbid = ["(publié|paru|accepté) (dans|à|en)", "published in"]

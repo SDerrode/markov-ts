@@ -165,3 +165,40 @@ def test_spl_classiques_regime_d_complet():
     assert rows["2F"]["abandons"] == 80 and rows["DWY"]["abandons"] == 80
     assert rows["RTS"]["abandons"] == 0 and rows["RTS"]["covariance_indefinie"] == 0
     assert rows["BF"]["covariance_indefinie"] > 40 and rows["MBF"]["covariance_indefinie"] > 30
+
+
+# --------------------------------------------------------------------------- article TSP
+
+def test_tsp_illustration_graine_42():
+    """Table III (graine 42) : MSE 0,0360, MAE 0,1493, NEES 1,0747, NIS 0,9554 pour l'EPKF ; PPF 0,0361."""
+    r = call("pkf_reproduce_tsp", {"experience": "illustration", "n_seeds": 2})
+    t = r["table_graine_42"]
+    assert t["EPKF"]["mse_total"] == pytest.approx(0.0360, abs=1e-4) and t["EPKF"]["mae_total"] == pytest.approx(0.1493, abs=1e-4)
+    assert t["EPKF"]["nees_mean"] == pytest.approx(1.0747, abs=1e-3) and t["EPKF"]["nis_mean"] == pytest.approx(0.9554, abs=1e-4)
+    assert t["PPF"]["mse_total"] == pytest.approx(0.0361, abs=1e-4) and t["PPF"]["nis_mean"] is None
+    assert r["modele_augmente"]["UKF-aug"]["mse_total"] == pytest.approx(0.0360, abs=1e-4)
+    assert r["mse_sur_graines"]["EPKF"]["n"] == 2 and "S&P 500" in r["non_couvert"]
+    assert r["figure"].endswith("tsp_illustration.png")
+
+
+def test_tsp_retroaction_reduit():
+    r = call("pkf_reproduce_tsp", {"experience": "retroaction", "n_seeds": 2})
+    rows = {row["b"]: row for row in r["resultats"]}
+    assert set(rows) == {0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0}
+    assert rows[6.0]["mse_EKF-naif"]["moyenne"] > 100 * rows[6.0]["mse_EPKF"]["moyenne"]
+
+
+def test_tsp_arguments_invalides():
+    with pytest.raises(RuntimeError, match="experience"):
+        call("pkf_reproduce_tsp", {"experience": "reel"})
+
+
+@pytest.mark.slow
+def test_tsp_multiplicatif_complet():
+    """Table IV : NEES moyen de l'UKF augmenté 2,106 / 1,614 / 1,151 / 1,078 ; EPKF 0,986 puis 0,999."""
+    r = call("pkf_reproduce_tsp", {"experience": "multiplicatif"})
+    rows = {row["sigma_vy"]: row for row in r["resultats"]}
+    for s, v in ((0.1, 2.106), (0.316, 1.614), (0.707, 1.151), (1.0, 1.078)):
+        assert rows[s]["nees_UKF-aug"]["moyenne"] == pytest.approx(v, abs=1e-3)
+    assert rows[0.1]["nees_EPKF"]["moyenne"] == pytest.approx(0.986, abs=1e-3)
+    assert rows[0.316]["nees_UPKF"]["moyenne"] == pytest.approx(0.999, abs=1e-3)

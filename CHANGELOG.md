@@ -17,7 +17,7 @@ and the fixes found by the evaluation campaigns.
   `MARKOV_TS_FIGURES` = `fichier` (default), `image` (the PNG is also attached to the tool result) or `non`.
   A failed plot never fails the tool (`figure_erreur`). New agent rule: show the figure, and describe what it
   shows only if the image was received.
-- **Evaluation bench** (`evals/`): 32 questions asked to Claude with only this server connected
+- **Evaluation bench** (`evals/`): 33 questions asked to Claude with only this server connected
   (`claude -p`), graded by explicit rules (tools, numbers with tolerance, required and forbidden claims, figure
   shown). Reports `rapport.md`, `reponses.md`, `resultats.json`.
 - **Research documents** (optional, local): `doc_list`, `doc_search`, `doc_read` over a corpus of LaTeX
@@ -46,6 +46,12 @@ and the fixes found by the evaluation campaigns.
   the letter to within one model, the maxima within a factor of about 2). `famille="classique"` runs the same
   study on the letter's textbook models y = Hx + v (generators T1, T2 of `conditioning_exact_classical.py`).
   Condition numbers and the Joseph-form variant are not covered.
+- `pkf_reproduce_tsp`: reproduces the simulation section of the awesomePKF paper submitted to IEEE TSP, rewritten
+  from the authors' scripts shipped with awesomePKF (`prg/run_paper_section4*.py`; same library models, seeds,
+  sigma-point set and metrics): illustration model (Tables III and V, MSE over 30 seeds), multiplicative
+  observation noise (Table IV, Fig. 2) and back-action against a misspecified Markov EKF (Fig. 3), run in
+  parallel processes, with figures. In this environment every tabulated value is found to the printed precision.
+  The S&P 500 experiment, the supplementary higher-dimensional models and the timing table are not covered.
 - `n_seeds` (default 5) on `pkf_compare_filters`, `pkf_smooth_nonlinear` and `tmc_compare_filters`: results
   averaged over several simulations, with the spread between seeds, the per-seed values and the number of
   seeds where each method wins (not counted for the oracle, nor when the exact TMC filter is present). Seeds
