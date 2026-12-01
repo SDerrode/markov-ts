@@ -45,16 +45,24 @@ def load_series(
         else:
             import pandas as pd
 
-            sep = "\t" if p.suffix == ".tsv" else None
-            df = pd.read_csv(p, sep=sep, engine="python")
+            # Séparateur déduit de la ligne d'en-tête. Ne pas laisser pandas le deviner (sep=None) : sur un
+            # fichier à une seule colonne de nombres, il prend « . » ou « - » pour un séparateur.
+            with p.open(encoding="utf-8", errors="replace") as fh:
+                header = fh.readline()
+            sep = "\t" if (p.suffix == ".tsv" or "\t" in header) else (";" if ";" in header else ",")
+            df = pd.read_csv(p, sep=sep)
             if column is None:
                 num = df.select_dtypes("number")
                 if num.shape[1] == 0:
                     raise ValueError(f"{name} : aucune colonne numérique dans {p}")
                 col = num.columns[-1]
             elif isinstance(column, int) or (isinstance(column, str) and column.isdigit()):
+                if int(column) >= df.shape[1]:
+                    raise ValueError(f"{name} : colonne {column} inexistante ; colonnes : {list(df.columns)}")
                 col = df.columns[int(column)]
             else:
+                if column not in df.columns:
+                    raise ValueError(f"{name} : colonne {column!r} absente de {p.name} ; colonnes : {list(df.columns)}")
                 col = column
             arr = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
     arr = np.asarray(arr, dtype=float).ravel()

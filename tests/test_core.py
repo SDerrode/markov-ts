@@ -77,3 +77,25 @@ def test_finish_filtre_selon_le_tuple():
     ]
 
 
+
+
+def test_load_series_csv_une_seule_colonne(tmp_path):
+    """Régression (campagne d'évaluation du 2026-12-01) : un CSV à une colonne de nombres était mal découpé."""
+    p = tmp_path / "s.csv"
+    p.write_text("y\n" + "\n".join(f"{v:.6f}" for v in [0.12, -13.4, 1.5, -0.28, 17.3, 8.6, -1.3]))
+    arr = load_series(path=str(p), column="y")
+    assert arr.size == 7 and arr[1] == -13.4
+
+
+def test_load_series_point_virgule_et_tabulation(tmp_path):
+    for sep in (";", "\t"):
+        p = tmp_path / "s.csv"
+        p.write_text(f"t{sep}val\n" + "\n".join(f"{i}{sep}{i * 0.5}" for i in range(8)))
+        assert load_series(path=str(p), column="val")[3] == 1.5
+
+
+def test_load_series_colonne_absente_message_explicite(tmp_path):
+    p = tmp_path / "s.csv"
+    p.write_text("t,val\n" + "\n".join(f"{i},{i}" for i in range(8)))
+    with pytest.raises(ValueError, match="colonnes : \\['t', 'val'\\]"):
+        load_series(path=str(p), column="y")
