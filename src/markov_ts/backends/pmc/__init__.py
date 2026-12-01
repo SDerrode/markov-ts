@@ -106,7 +106,7 @@ def register(mcp: MCPServer) -> None:
         y: YList = None, y_path: YPath = None,
         algorithm: Annotated[str, Field(description="'ice' (Iterative Conditional Estimation) ou 'sem' (Stochastic EM).")] = "ice",
         max_iter: Annotated[int, Field(ge=1, le=500)] = 30,
-        fit_margins: Annotated[bool | None, Field(description="Choisir aussi les familles de marges (GICE). Par défaut : réglage du TOML.")] = None,
+        fit_margins: Annotated[bool | None, Field(description="Réestimer aussi les marges (et choisir leur famille si le TOML propose des candidates, à la GICE). Si omis : clé fit_margins de la section [ice] (ou [sem]) du TOML, sinon False, c'est-à-dire marges figées aux valeurs initiales. Le résultat l'indique dans 'marges_reestimees'.")] = None,
         copula_candidates: Annotated[list[str] | None, Field(description="Familles de copules candidates, par ex. ['Gauss','GH','Clayton','Frank'].")] = None,
         x_true: XTrue = None, x_path: XPath = None,
         seed: int = 0,

@@ -48,6 +48,26 @@ def test_q5_q6_estimation_non_supervisee_ice(sp2016):
     assert r["taux_erreur_apres_estimation"] < 0.08
     assert len(r["copules_selectionnees"]) == 2 and "copulas" in r["toml"]
     assert "modèle initial" in r["avertissement"]
+    assert r["marges_reestimees"] is True and r["marges_reestimees_selon"] == "TOML"
+
+
+def test_marges_figees_signalees():
+    s = call("pmc_simulate", {"model": "pmc_gauss_k2", "N": 500, "seed": 0})
+    y = pd.read_csv(s["fichier"]).Y.tolist()
+    base = {"model": "hmc_in_gauss_k2", "y": y, "max_iter": 10}
+
+    figees = call("pmc_estimate", base)
+    assert figees["marges_reestimees"] is False
+    assert figees["marges_reestimees_selon"] == "défaut de pmcprg (False)"
+    assert "fit_margins=true" in figees["avertissement_marges"]
+    assert [m["params"] for m in figees["modele_estime"]["marges"]] == [
+        {"loc": -1, "scale": 1}, {"loc": 1, "scale": 1}]
+
+    libres = call("pmc_estimate", {**base, "fit_margins": True})
+    assert libres["marges_reestimees"] is True
+    assert libres["marges_reestimees_selon"] == "argument fit_margins"
+    assert "avertissement_marges" not in libres
+    assert libres["modele_estime"]["marges"][0]["params"]["scale"] != 1
 
 
 def test_valeurs_manquantes_integrees(sp2016):

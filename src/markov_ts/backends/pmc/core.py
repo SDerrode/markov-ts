@@ -219,6 +219,15 @@ def estimate(
         cfg: dict[str, Any] = {"max_iter": max_iter}
         if fit_margins is not None:
             cfg["fit_margins"] = fit_margins
+            margins_fitted, margins_from = bool(fit_margins), "argument fit_margins"
+        else:
+            # Même ordre de résolution que pmcprg (_parse_ice_cfg / _parse_sem_cfg) :
+            # section [ice] du TOML, puis [sem] pour SEM, sinon False.
+            toml_cfg = dict(m.ice_config())
+            if algorithm == "sem":
+                toml_cfg.update(m.sem_config())
+            margins_fitted = bool(toml_cfg.get("fit_margins", False))
+            margins_from = "TOML" if "fit_margins" in toml_cfg else "défaut de pmcprg (False)"
         if copula_candidates:
             cfg["candidates"] = copula_candidates
         if algorithm == "sem":
@@ -238,6 +247,8 @@ def estimate(
             "log_vraisemblance_trajectoire": to_list(np.asarray(trace.log_liks), 3)[-10:],
             "duree_s": round(dt, 2),
             "modele_estime": _summary(fitted),
+            "marges_reestimees": margins_fitted,
+            "marges_reestimees_selon": margins_from,
             "fichier_toml": str(path),
             "toml": toml_text if len(toml_text) < 6000 else "(voir fichier_toml)",
         }
@@ -254,6 +265,12 @@ def estimate(
             "Estimation non supervisée : elle part du modèle initial fourni et peut converger vers un optimum "
             "local. Pour une vraie évaluation, partir d'un modèle initial différent du modèle qui a simulé les données."
         )
+        if not margins_fitted:
+            res["avertissement_marges"] = (
+                "Marges figées : leurs paramètres sont ceux du modèle initial, seules la loi a priori (et les "
+                "copules, selon la variante) ont été réestimées. Relancer avec fit_margins=true pour réestimer "
+                "aussi les marges."
+            )
         res["hypotheses"] = HYPOTHESES
         res["source"] = f"pmcprg.pmc.{algorithm}"
         res["articles"] = PAPERS

@@ -1,0 +1,31 @@
+# Banc d'essai de l'agent markov-ts
+
+Les tests de `tests/` vérifient que les **outils** calculent juste. Ce banc d'essai vérifie que l'**agent**
+répond bien : il choisit le bon outil, donne les bons chiffres, rappelle les hypothèses, cite ses sources et
+refuse les questions pièges.
+
+Chaque question de [`questions.toml`](questions.toml) (numérotée d'après l'Annexe A de l'étude de faisabilité)
+est posée à Claude en mode non interactif (`claude -p`). Claude n'a alors accès qu'au serveur markov-ts. Les
+transcriptions sont enregistrées puis corrigées automatiquement par [`grade.py`](grade.py) : outils appelés,
+arguments clés, valeurs numériques avec tolérance, mentions obligatoires et formulations interdites.
+
+```bash
+claude auth status                                   # claude doit être connecté
+.venv/bin/python evals/make_data.py                  # (re)génère les données et references.json
+.venv/bin/python evals/run_evals.py                  # toutes les questions, 3 en parallèle
+.venv/bin/python evals/run_evals.py --only Q25 Q41   # quelques questions
+.venv/bin/python evals/run_evals.py --model opus     # un autre modèle
+.venv/bin/python evals/grade.py evals/results/<date> # recorriger sans relancer
+```
+
+Chaque campagne écrit dans `evals/results/<date>/` (ignoré par git) :
+
+- `rapport.md` : tableau des verdicts et des critères manqués ;
+- `reponses.md` : les réponses complètes de l'agent, à lire pour juger ce que les règles ne voient pas ;
+- `resultats.json` et `transcripts/` : les données brutes.
+
+Coût : chaque question consomme des tokens de votre compte. `--budget` plafonne le coût de chacune
+(0,75 $ par défaut).
+
+Limite : la correction repose sur des règles (motifs, valeurs). Elle détecte bien un mauvais outil, un chiffre
+faux ou un refus absent, mais pas une explication confuse. Lire `reponses.md` reste nécessaire.
