@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+import grade as grade_module  # noqa: E402
 from grade import grade, load_questions, parse_transcript  # noqa: E402
 
 Q = {q["id"]: q for q in load_questions()}
@@ -97,3 +98,25 @@ def test_signe_moins_typographique(tmp_path):
     from grade import _numbers
 
     assert _numbers("100Δ de −5.65 à −13,82") == [100.0, -5.65, -13.82]
+
+
+def test_criteres_de_langue():
+    assert all(ok for _, ok in grade_module.language_checks("The filter is exact and the error of this model is small.", "en"))
+    assert not grade_module.language_checks("Le filtre est exact pour ce modèle, avec une erreur faible.", "en")[0][1]
+    assert all(ok for _, ok in grade_module.language_checks("El filtro es exacto para este modelo, con un error pequeño.", "es"))
+    assert grade_module.language_checks("المرشح دقيق لهذا النموذج UPKF، والخطأ صغير جداً.", "ar")[0][1]
+    assert not grade_module.language_checks("The UPKF filter is exact on this model.", "ar")[0][1]
+    (_, ok), = [c for c in grade_module.language_checks("The moyenne over the graines is 0.05.", "en")[1:]]
+    assert not ok
+    assert grade_module.language_checks("n'importe", "fr") == []
+
+
+def test_chiffres_arabes_et_diacritiques():
+    assert 0.8186 in grade_module._numbers("القيمة ٠٫٨١٨٦ تقريباً")
+    assert grade_module._search("مقدم", "المقال مُقدَّم إلى IEEE")
+
+
+def test_separateur_de_milliers():
+    assert 2126 in grade_module._numbers("NEES ≈ 2 126 à b = 6")
+    assert 2126 in grade_module._numbers("NEES ≈ 2\u202f126")
+    assert {0.5, 3.0} <= set(grade_module._numbers("a = 0.5 et b = 3"))

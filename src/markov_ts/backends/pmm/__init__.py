@@ -28,6 +28,7 @@ INSTRUCTIONS = """\
 - Avec Y seul, les paramètres (a,b,c,d,e) sont faiblement identifiables : ne les interprète pas, seules les
   prévisions de Y ont un sens. Le test HMM contre PMM exige X et Y. Si les paramètres viennent de pmm_fit en
   mle_y_only, appelle pmm_filter et pmm_forecast avec params_from_y_only=true, et ne commente pas X.
+- Prévoir une série continue (Y seul, trous permis) → pmm_fit (mle_y_only) puis pmm_forecast, et non pmc_forecast.
 - Démarche type « quel modèle pour mes données ? » : pmm_normality_check → (si X disponible)
   pmm_lrt_hmm_vs_pmm puis pmm_fit et pmm_diagnostics → (sinon) pmm_fit en mle_y_only puis pmm_forecast.
 """

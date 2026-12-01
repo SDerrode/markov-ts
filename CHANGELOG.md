@@ -17,7 +17,7 @@ and the fixes found by the evaluation campaigns.
   `MARKOV_TS_FIGURES` = `fichier` (default), `image` (the PNG is also attached to the tool result) or `non`.
   A failed plot never fails the tool (`figure_erreur`). New agent rule: show the figure, and describe what it
   shows only if the image was received.
-- **Evaluation bench** (`evals/`): 33 questions asked to Claude with only this server connected
+- **Evaluation bench** (`evals/`): 33 questions (plus 10 in English and 8 in Spanish and Arabic) asked to Claude with only this server connected
   (`claude -p`), graded by explicit rules (tools, numbers with tolerance, required and forbidden claims, figure
   shown). Reports `rapport.md`, `reponses.md`, `resultats.json`.
 - **Research documents** (optional, local): `doc_list`, `doc_search`, `doc_read` over a corpus of LaTeX
@@ -59,6 +59,15 @@ and the fixes found by the evaluation campaigns.
   the mean and the spread; a single seed is only indicative.
 
 ### Changed
+- The agent answers in the language of the question. Checked with two new bench sets,
+  `evals/questions_en.toml` (10 English questions) and `evals/questions_intl.toml` (4 Spanish, 4 Arabic),
+  graded with a language criterion (`langue`). With French-only instructions the agent sometimes answered in
+  French, copied French result fields, sent forecasting to awesomePMC, and in Arabic or Spanish searched the web
+  or local files instead of its own tools. The server instructions now open with a short English header (use
+  this server's tools, load them by name; answer in the user's language; insert every figure) and gain a
+  language rule, an explicit library-routing rule and a stricter figure rule (opening the PNG does not show it
+  to the user). Last campaigns: English 27/30, Spanish/Arabic 19/24 then 9/9 on the three questions that
+  had failed, French unchanged (6/6 on a sample).
 - The `pmc` extra requires `awesomepmc>=1.7.0`, the first release under the AGPL, so every installed
   backend library is under the same licence as markov-ts.
 - Project renamed from `markov-mcp` to **markov-ts** before any public release: distribution, command

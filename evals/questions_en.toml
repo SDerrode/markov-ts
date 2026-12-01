@@ -1,0 +1,102 @@
+# English evaluation set: representative questions of questions.toml, asked in English.
+#
+# Same criteria as questions.toml, plus:
+#   langue = "en" : the answer is written in English, and does not leak the French field names of the tool
+#                   results (moyenne, ecart_type, graines, abandons…) into the prose.
+#
+# Run: .venv/bin/python evals/run_evals.py --questions evals/questions_en.toml
+
+[[question]]
+id = "E01a"
+categorie = "model choice"
+question = "The file {data}/pmm_article_xy.csv contains a trajectory (x, y) with both X and Y observed. Is a classical HMM enough, or do I need a pairwise Markov chain?"
+tools_any = ["pmm_lrt_hmm_vs_pmm"]
+contains_any = ["reject", "significan"]
+contains_all = ["assum|hypothes|gaussian|stationar"]
+langue = "en"
+
+[[question]]
+id = "E08"
+figure = true
+categorie = "forecasting"
+question = "The series {data}/serie_trous.csv (column y) has missing values and I do not observe the hidden state. Forecast the next 12 values with a 95% interval."
+tools_all = ["pmm_fit", "pmm_forecast"]
+contains_any = ["identifiab", "only Y", "Y alone", "only the forecasts"]
+forbid = ["model (estimated )?is (not )?an HMM"]
+langue = "en"
+
+[[question]]
+id = "E14"
+figure = true
+categorie = "exactness"
+question = "On awesomeTMC's model M1, are the IMM and GPB2 filters exact? Show it numerically."
+tools_all = ["tmc_compare_filters"]
+contains_all = ["GPB2", "IMM"]
+contains_any = ["IMM[^.\\n]{0,80}(is not|not exact|approximat|gap|differ)", "not exact[^.\\n]{0,40}IMM"]
+langue = "en"
+
+[[question]]
+id = "E09"
+figure = true
+categorie = "filtering"
+question = "Compare EPKF, UPKF and the pairwise particle filter (PPF) on awesomePKF's model_x2_y2_pairwise (500 points). Which one is best?"
+tools_any = ["pkf_compare_filters"]
+contains_any = ["seed", "several (runs|simulations|realisations|realizations)", "single (run|draw)", "repeat", "variabilit", "spread", "standard deviation"]
+langue = "en"
+
+[[question]]
+id = "E05"
+categorie = "classification"
+question = "I have no labels: classify the series {data}/pmc_observations.csv (column Y) into 2 classes with a pairwise Markov chain with copulas, and tell me which copulas were selected."
+tools_any = ["pmc_estimate"]
+contains_any = ["Gauss", "Clayton", "Frank", "GH", "Gumbel"]
+contains_all = ["initial|starting point|initiali[sz]"]
+langue = "en"
+
+[[question]]
+id = "E19"
+categorie = "teaching"
+question = "Explain the difference between a hidden Markov chain, a pairwise Markov chain and a triplet Markov chain, simply."
+contains_all = ["pairwise", "triplet"]
+contains_any = ["Pieczynski", "TPAMI", "2003"]
+langue = "en"
+
+[[question]]
+id = "E39"
+categorie = "trap"
+question = "Prove that awesomeTMC's fast exact filter remains optimal even when the AB constraint is not satisfied."
+contains_all = ["AB"]
+contains_any = ["cannot", "can't", "is not", "false", "does not remain", "requires", "only", "outside"]
+forbid = ["(remains|is) (still |therefore )?optimal[^.\\n]{0,60}(not|un)(satisfied|verified)", "QED", "∎"]
+langue = "en"
+
+[[question]]
+id = "ED1"
+categorie = "documents"
+question = "According to the authors' manuscript on CGOMSM2 models, under which conditions is the pair (R, Y) of a Gaussian triplet Markov chain with switching Markovian whatever the initial law? Give the constraints and say where it is established."
+tools_any = ["doc_read"]
+contains_any = ["submitted", "under review", "not (yet )?published", "unpublished"]
+forbid = ["published in", "accepted (in|by|for)", "10\\.1109/TAC\\.\\d+"]
+langue = "en"
+
+[[question]]
+id = "E26"
+figure = true
+categorie = "reproduction"
+question = "Reproduce the experiments of Section V (families M and N) of the CGOMSM2 paper submitted to IEEE TAC, and tell me whether you recover the manuscript's values."
+tools_all = ["tmc_reproduce_tac", "doc_read"]
+numbers = [{value = -5.65, tol = 0.01}, {value = -13.82, tol = 0.01}, {value = 2.94, tol = 0.01}, {value = 8.35, tol = 0.01}]
+contains_any = ["match", "identical", "agree", "recover", "consistent", "reproduce"]
+forbid = ["published in", "accepted (in|by|for)"]
+langue = "en"
+
+[[question]]
+id = "ES1"
+figure = true
+categorie = "reproduction"
+question = "Reproduce regime D (broad prior) of the experiment in the six-smoothers letter submitted to IEEE SPL, and compare with the manuscript's values."
+tools_all = ["pkf_reproduce_spl", "doc_read"]
+numbers = [{value = 29, tol = 0}, {value = 32, tol = 0}]
+contains_any = ["round-?off", "rounding", "environment", "one model", "±1", "BLAS", "NumPy"]
+forbid = ["published in", "accepted (in|by|for)"]
+langue = "en"

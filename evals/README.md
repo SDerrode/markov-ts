@@ -9,6 +9,12 @@ transcriptions sont enregistrées puis corrigées automatiquement par [`grade.py
 arguments clés, valeurs numériques avec tolérance, mentions obligatoires, formulations interdites et, pour les
 outils qui en produisent, présence de la figure dans la réponse (`figure = true`).
 
+Deux jeux complémentaires vérifient l'agent dans d'autres langues : [`questions_en.toml`](questions_en.toml)
+(10 questions représentatives, en anglais) et [`questions_intl.toml`](questions_intl.toml) (4 en espagnol,
+4 en arabe). Leur critère `langue` vérifie que la réponse est dans la langue de la question et qu'elle ne
+recopie pas les noms de champs français des résultats ; les chiffres arabes-indiens et les séparateurs de
+milliers par espace sont lus comme des nombres.
+
 Les questions de la catégorie « documents » (QD1, QD2) exigent un corpus local de manuscrits (voir le README,
 « Your own research documents ») : sans lui, elles échouent par construction.
 
@@ -18,6 +24,8 @@ claude auth status                                   # claude doit être connect
 .venv/bin/python evals/run_evals.py                  # toutes les questions, 3 en parallèle
 .venv/bin/python evals/run_evals.py --only Q25 Q41   # quelques questions
 .venv/bin/python evals/run_evals.py --model opus     # un autre modèle
+.venv/bin/python evals/run_evals.py --questions evals/questions_en.toml     # jeu anglais
+.venv/bin/python evals/run_evals.py --questions evals/questions_intl.toml   # espagnol et arabe
 .venv/bin/python evals/grade.py evals/results/<date> # recorriger sans relancer
 .venv/bin/python evals/aggregate.py evals/results/<d1> evals/results/<d2> …   # stabilité sur plusieurs campagnes
 ```

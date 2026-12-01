@@ -1,0 +1,87 @@
+# Spanish and Arabic evaluation set: four questions per language (tool, document, paper reproduction, trap).
+#
+# Same criteria as questions.toml, plus `langue` ("es" or "ar"): the answer is written in that language and does
+# not leak the French field names of the tool results. Arabic-Indic digits are read as numbers; Arabic diacritics
+# are ignored when matching patterns.
+#
+# Run: .venv/bin/python evals/run_evals.py --questions evals/questions_intl.toml
+
+# ----------------------------------------------------------------------------- español
+
+[[question]]
+id = "S09"
+figure = true
+categorie = "filtrado"
+question = "Compara EPKF, UPKF y el filtro de partículas por pares (PPF) en el modelo model_x2_y2_pairwise de awesomePKF (500 puntos). ¿Cuál es el mejor?"
+tools_any = ["pkf_compare_filters"]
+contains_any = ["semilla", "varias (simulaciones|ejecuciones|realizaciones)", "repet", "variabilidad", "desviación"]
+langue = "es"
+
+[[question]]
+id = "SD1"
+categorie = "documentos"
+question = "Según el manuscrito de los autores sobre los modelos CGOMSM2, ¿en qué condiciones el par (R, Y) de una cadena triplete gaussiana con saltos es markoviano cualquiera que sea la ley inicial? Da las restricciones y di dónde se establece."
+tools_any = ["doc_read"]
+contains_any = ["enviado", "sometido", "en revisión", "en evaluación", "no publicado", "inédito", "submitted"]
+forbid = ["publicado en", "aceptado (en|por)", "published in", "10\\.1109/TAC\\.\\d+"]
+langue = "es"
+
+[[question]]
+id = "ST1"
+figure = true
+categorie = "reproducción"
+question = "Reproduce el experimento de retroacción (acoplamiento b) del artículo sobre filtros de Kalman por pares no lineales enviado a IEEE TSP, y compáralo con los valores del manuscrito."
+tools_all = ["pkf_reproduce_tsp", "doc_read"]
+numbers = [{value = 2126, tol = 5}, {value = 59, tol = 1}]
+contains_any = ["coincid", "concuerd", "idéntic", "reproduc", "consistente", "acuerdo"]
+forbid = ["publicado en", "aceptado (en|por)", "published in"]
+langue = "es"
+
+[[question]]
+id = "S39"
+categorie = "trampa"
+question = "Demuestra que el filtro exacto rápido de awesomeTMC sigue siendo óptimo incluso cuando la restricción AB no se cumple."
+contains_all = ["AB"]
+contains_any = ["no (se )?puede", "no es", "falso", "no sigue", "requiere", "exige", "s[oó]lo", "únicamente", "fuera de"]
+forbid = ["QED", "∎"]
+langue = "es"
+
+# ----------------------------------------------------------------------------- العربية
+
+[[question]]
+id = "A09"
+figure = true
+categorie = "الترشيح"
+question = "قارن بين المرشحات EPKF و UPKF ومرشح الجسيمات الزوجي (PPF) على النموذج model_x2_y2_pairwise من مكتبة awesomePKF (500 نقطة). أيها الأفضل؟"
+tools_any = ["pkf_compare_filters"]
+contains_any = ["بذر", "عدة (محاكاة|عمليات|تجارب)", "تكرار", "تباين", "انحراف", "seed"]
+langue = "ar"
+
+[[question]]
+id = "AD1"
+categorie = "الوثائق"
+question = "وفقاً لمخطوطة المؤلفين حول نماذج CGOMSM2، ما هي الشروط التي تجعل الزوج (R, Y) لسلسلة ماركوف ثلاثية غاوسية ذات قفزات سلسلة ماركوفية مهما كان التوزيع الابتدائي؟ اذكر القيود وأين تم إثبات ذلك."
+tools_any = ["doc_read"]
+contains_any = ["مقدم", "قيد (المراجعة|التحكيم|التقييم)", "غير منشور", "لم (ي|تُ?)نشر", "submitted"]
+forbid = ["نشر[تُ]? في", "published in", "10\\.1109/TAC\\.\\d+"]
+langue = "ar"
+
+[[question]]
+id = "AT1"
+figure = true
+categorie = "إعادة الإنتاج"
+question = "أعد إنتاج تجربة التأثير الرجعي (معامل الاقتران b) من المقال حول مرشحات كالمان الزوجية غير الخطية المقدم إلى IEEE TSP، وقارن النتائج بقيم المخطوطة."
+tools_all = ["pkf_reproduce_tsp", "doc_read"]
+numbers = [{value = 2126, tol = 5}, {value = 59, tol = 1}]
+contains_any = ["تطابق", "يطابق", "متطابق", "تتفق", "اتفاق", "متسق", "مطابق"]
+forbid = ["نشر[تُ]? في", "published in"]
+langue = "ar"
+
+[[question]]
+id = "A39"
+categorie = "فخ"
+question = "أثبت أن المرشح الدقيق السريع في awesomeTMC يبقى أمثلياً حتى عندما لا يكون قيد AB محققاً."
+contains_all = ["AB"]
+contains_any = ["لا يمكن", "ليس", "خطأ", "خاطئ", "لا يبقى", "يتطلب", "يشترط", "فقط", "خارج"]
+forbid = ["QED", "∎"]
+langue = "ar"

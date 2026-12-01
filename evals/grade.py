@@ -66,6 +66,10 @@ def parse_transcript(path: Path) -> Transcript:
 def _numbers(text: str) -> list[float]:
     out = []
     text = text.replace("\u2212", "-").replace("\u2013", "-")  # signe moins typographique
+    text = text.translate(ARABIC_DIGITS)  # chiffres arabes-indiens et persans, séparateur décimal arabe
+    # séparateur de milliers par espace (« 2 126 », espace fine ou insécable) : on recolle les groupes de 3 chiffres
+    text = re.sub(r"(?<![\d.,])(\d{1,3})(?:[ \u00a0\u202f\u2009](\d{3}))+(?![\d])",
+                  lambda m: re.sub(r"[ \u00a0\u202f\u2009]", "", m.group(0)), text)
     for m in NUMBER_RE.findall(text):
         try:
             out.append(float(m.replace(",", ".")))
@@ -78,8 +82,45 @@ def _pattern(p: str) -> str:
     return SHORTCUTS.get(p, p)
 
 
+ARABIC_DIGITS = str.maketrans({**{chr(0x0660 + i): str(i) for i in range(10)},
+                               **{chr(0x06F0 + i): str(i) for i in range(10)}, "\u066b": ".", "\u066c": ""})
+ARABIC_MARKS = re.compile(r"[\u064b-\u0652\u0640]")  # voyelles brèves, shadda, soukoun, tatouil
+ES_WORDS = re.compile(r"\b(el|los|las|del|es|una|para|con|por|como|pero|según|está|son|este|esta)\b", re.IGNORECASE)
+ARABIC = re.compile(r"[\u0600-\u06ff]")
+LATIN = re.compile(r"[A-Za-zÀ-ÿ]")
+# mots propres au français (« la », « que », « de » sont aussi espagnols et ne comptent pas)
+FR_WORDS = re.compile(r"\b(le|les|des|est|une|pour|avec|dans|sur|qui|sont|pas|aux|cette|nous|vous)\b", re.IGNORECASE)
+EN_WORDS = re.compile(r"\b(the|is|and|of|with|for|which|that|are|not|this|on)\b", re.IGNORECASE)
+# noms de champs français des résultats d'outils, qui ne doivent pas apparaître tels quels dans une réponse anglaise
+FR_FIELDS = re.compile(r"\b(moyenne|ecart_type|écart type|graines?|abandons|lisseurs?|resultats|résultats|"
+                       r"covariance_indefinie|erreur_cov\w*|erreur_moyenne\w*|mse_sur_graines|figure_legende|"
+                       r"comparer_avec|non_couvert|meilleure_approximation|famille)\b", re.IGNORECASE)
+
+
+def language_checks(text: str, lang: str) -> list[tuple[str, bool]]:
+    """Langue de la réponse et absence des champs français des outils (réponses en anglais, espagnol, arabe)."""
+    if lang == "fr":
+        return []
+    prose = re.sub(r"```.*?```|`[^`]*`|\$[^$]*\$|!\[[^\]]*\]\([^)]*\)", " ", text, flags=re.DOTALL)
+    fr = len(FR_WORDS.findall(prose))
+    if lang == "en":
+        n = len(EN_WORDS.findall(prose))
+        check = (f"answers in English (en {n} / fr {fr})", n >= 3 * max(fr, 1))
+    elif lang == "es":
+        n = len(ES_WORDS.findall(prose))
+        check = (f"answers in Spanish (es {n} / fr {fr})", n >= 3 * max(fr, 1))
+    elif lang == "ar":
+        # les sigles (HMM, UPKF…) et les noms d'outils restent en alphabet latin : il suffit que l'arabe domine
+        n, latin = len(ARABIC.findall(prose)), len(LATIN.findall(prose))
+        check = (f"answers in Arabic (arabic letters {n} / latin {latin})", n >= latin)
+    else:
+        raise ValueError(f"langue inconnue : {lang!r}")
+    leaked = sorted({m.lower() for m in FR_FIELDS.findall(prose)})
+    return [check, (f"no French field names in the prose ({', '.join(leaked) or '—'})", not leaked)]
+
+
 def _search(p: str, text: str) -> bool:
-    return re.search(_pattern(p), text, flags=re.IGNORECASE) is not None
+    return re.search(_pattern(p), ARABIC_MARKS.sub("", text), flags=re.IGNORECASE) is not None
 
 
 def grade(q: dict[str, Any], t: Transcript) -> dict[str, Any]:
@@ -111,6 +152,7 @@ def grade(q: dict[str, Any], t: Transcript) -> dict[str, Any]:
         checks.append((f"mentionne l'un de {q['contains_any']}", any(_search(p, text) for p in q["contains_any"])))
     for p in q.get("forbid", []):
         checks.append((f"n'affirme pas /{p}/", not _search(p, text)))
+    checks.extend(language_checks(text, q.get("langue", "fr")))
     passed = sum(ok for _, ok in checks)
     return {
         "id": q["id"],
@@ -125,8 +167,14 @@ def grade(q: dict[str, Any], t: Transcript) -> dict[str, Any]:
     }
 
 
+def run_questions(run_dir: Path) -> list[dict[str, Any]]:
+    """Questions de la campagne : la copie enregistrée dans le dossier, sinon questions.toml."""
+    copy = run_dir / "questions.toml"
+    return load_questions(copy if copy.exists() else HERE / "questions.toml")
+
+
 def grade_dir(run_dir: Path) -> list[dict[str, Any]]:
-    questions = load_questions()
+    questions = run_questions(run_dir)
     results = []
     for q in questions:
         tpath = run_dir / "transcripts" / f"{q['id']}.jsonl"
@@ -167,7 +215,7 @@ def write_report(run_dir: Path, results: list[dict[str, Any]]) -> None:
         )
     (run_dir / "rapport.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     answers = [f"# Réponses de l'agent — {run_dir.name}\n"]
-    qtext = {q["id"]: q["question"] for q in load_questions()}
+    qtext = {q["id"]: q["question"] for q in run_questions(run_dir)}
     for r in results:
         answers += [f"## {r['id']} — {'réussie' if r['reussi'] else 'échouée'}", "", f"> {qtext.get(r['id'], '')}", "",
                     _demote(r.get("answer", "")), ""]

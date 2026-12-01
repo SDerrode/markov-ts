@@ -62,6 +62,8 @@ def run_one(q: dict, run_dir: Path, mcp_cfg: Path, args: argparse.Namespace) -> 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--questions", type=Path, default=HERE / "questions.toml",
+                    help="fichier de questions (défaut evals/questions.toml ; evals/questions_en.toml : jeu anglais)")
     ap.add_argument("--only", nargs="*", help="identifiants des questions à poser")
     ap.add_argument("--model", help="modèle (alias claude : sonnet, opus…) ; défaut : celui de claude")
     ap.add_argument("--jobs", type=int, default=3, help="questions en parallèle (défaut 3)")
@@ -69,13 +71,14 @@ def main() -> None:
     ap.add_argument("--timeout", type=int, default=900, help="délai maximal par question, en s (défaut 900)")
     args = ap.parse_args()
 
-    questions = load_questions()
+    questions = load_questions(args.questions)
     if args.only:
         questions = [q for q in questions if q["id"] in set(args.only)]
         if not questions:
             sys.exit("Aucune question ne correspond à --only.")
     run_dir = HERE / "results" / datetime.now().strftime("%Y%m%d-%H%M%S")
     (run_dir / "transcripts").mkdir(parents=True)
+    shutil.copy(args.questions, run_dir / "questions.toml")  # la correction relit le jeu de la campagne
     mcp_cfg = run_dir / "mcp.json"
     mcp_cfg.write_text(json.dumps({"mcpServers": {"markov-ts": {
         "type": "stdio", "command": server_command(), "args": [],
