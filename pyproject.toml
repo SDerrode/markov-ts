@@ -75,7 +75,9 @@ path = "src/markov_ts/__init__.py"
 packages = ["src/markov_ts"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/", "tests/", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff"]
+include = ["src/", "tests/", "evals/", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff",
+           "corpus_sources.example.toml"]
+exclude = ["evals/results/", "corpus/", "corpus_sources.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

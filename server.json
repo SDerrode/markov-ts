@@ -7,19 +7,24 @@
     "url": "https://github.com/SDerrode/markov-ts",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "markov-ts",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "MARKOV_TS_OUTPUT",
-          "description": "Directory where generated CSV files are written",
+          "description": "Directory where generated CSV and PNG files are written",
+          "isRequired": false
+        },
+        {
+          "name": "MARKOV_TS_FIGURES",
+          "description": "Figures: fichier (PNG file, default), image (also attached to the result) or non",
           "isRequired": false
         }
       ]

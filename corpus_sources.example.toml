@@ -1,0 +1,16 @@
+# Example: copy to corpus_sources.toml (ignored by git) and list your own LaTeX documents.
+# Build the corpus (requires pandoc):
+#     python -m markov_ts.documents.build
+# Paths are relative to `base` (default: the folder that contains this repository). The converted text goes
+# to corpus/ (or $MARKOV_TS_CORPUS), also ignored by git: unpublished manuscripts never enter the repository.
+# Without a corpus, the doc_* tools are simply not registered.
+
+# base = ".."
+
+[[document]]
+id = "mon-article"                       # identifier used by doc_read
+titre = "Title of the paper"
+auteurs = "A. Author, B. Author"
+statut = "Submitted to <journal> (2026), under review: not published, no DOI."   # always shown to the agent
+bibliotheque = "awesometmc"              # library the document relates to
+source = "papers/my-paper/main.tex"      # main LaTeX file; the .aux and .bbl of the last compilation are used

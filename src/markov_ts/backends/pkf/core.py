@@ -16,10 +16,13 @@ from ...common import finish, guarded, load_series, save_table, to_list
 LOGGERS = ("prg", "awesomepkf")
 
 PAPER_NL = (
-    "C. Fernandes, Z. Bouyahia, S. Derrode. Nonlinear extensions of the Gaussian pairwise Kalman filter "
-    "(prépublication, 2026), hal-05645741"
+    "C. Fernandes, Z. Bouyahia, S. Derrode. Nonlinear extensions of the Gaussian pairwise Kalman filter. "
+    "Soumis à IEEE Transactions on Signal Processing (2026), en cours d'évaluation ; prépublication HAL hal-05645741"
 )
-PAPER_SLT = "Smoothing, Learning, and Testing the Gaussian Pairwise Markov Model (en préparation)"
+PAPER_SLT = (
+    "C. Fernandes, Z. Bouyahia, S. Derrode. Smoothing, Learning, and Testing the Gaussian Pairwise Markov Model "
+    "(en préparation)."
+)
 SOFTWARE = "Logiciel awesomePKF (DOI du logiciel, pas d'un article) : 10.5281/zenodo.23081320"
 HYPOTHESES = (
     "Modèle couple (pairwise) : Z_n = (X_n, Y_n) est markovien, Z_{n+1} = A Z_n + B W_n (linéaire gaussien) ou "

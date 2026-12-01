@@ -91,8 +91,35 @@ Run `markov-ts --status` to see which backends are active.
 | `pmm_theoretical_mse` | Exact closed-form MSE, excess MSE of a mismatched HMM filter |
 | `pmm_reproduce_table1` | Reproduces Table 1 of the CMCSI 2023 paper |
 
-Every backend also exposes a `markov://<library>/citation` **resource**. The server exposes `markov://ecosysteme`
-and two **prompts** (`choisir_modele`, `reproduire_article`).
+Every backend also exposes `markov://<library>/readme` and `markov://<library>/citation` **resources**. The
+server exposes `markov://ecosysteme` and two **prompts** (`choisir_modele`, `reproduire_article`).
+
+### Figures
+
+Simulation, filtering, smoothing, forecasting, classification, estimation and filter-comparison tools also
+draw a PNG and return its path in a `figure` field, with a caption in `figure_legende`. The agent shows the
+figure in its answer. `MARKOV_TS_FIGURES` controls them:
+
+| Value | Effect |
+|---|---|
+| `fichier` (default) | PNG file only |
+| `image` | the PNG is also attached to the tool result, so the agent sees it and the client can display it (about a thousand tokens per figure) |
+| `non` | no figures |
+
+### Your own research documents (optional, local)
+
+The agent can also read your **unpublished manuscripts and reports** to ground its explanations in your own
+text: `doc_list`, `doc_search` and `doc_read` (one section at a time, equations numbered as in the document,
+publication status always returned). The documents never enter the repository or the package:
+
+```bash
+cp corpus_sources.example.toml corpus_sources.toml   # list your LaTeX documents (ignored by git)
+python -m markov_ts.documents.build                  # LaTeX -> Markdown sections in corpus/ (needs pandoc)
+markov-ts --status                                   # "documents  active"
+```
+
+Author-to-author notes (`remarque*` boxes, `\decide{}`, `\todo{}`), comments and author e-mails are removed
+during the conversion. Without a corpus, the `doc_*` tools are not registered.
 
 ---
 
@@ -121,13 +148,7 @@ or commit a project-level `.mcp.json` (see [`examples/mcp.json`](examples/mcp.js
 
 **Any MCP client**: `markov-ts` speaks stdio. `markov-ts --http 8765` serves Streamable HTTP on `127.0.0.1`.
 
-Generated files (CSV, and PNG figures) go to `$MARKOV_TS_OUTPUT` (default: `./markov_ts_outputs`).
-
-Figures: simulation, filtering, smoothing, forecasting, classification, estimation and filter-comparison tools
-also draw a PNG and return its path in a `figure` field (with a `figure_legende` caption).
-`MARKOV_TS_FIGURES` controls them: `fichier` (default, file only), `image` (the PNG is also attached to the tool
-result, so the agent sees it and the client can display it, at a cost of about a thousand tokens per figure),
-`non` (no figures).
+Generated files (CSV tables and PNG figures) go to `$MARKOV_TS_OUTPUT` (default: `./markov_ts_outputs`).
 
 ### Things to ask
 
@@ -153,9 +174,27 @@ pytest -m slow                           # Monte-Carlo reproduction of the paper
 ruff check src tests
 ```
 
-Backend tests are numbered after the **evaluation question set** (Q1, Q2, Q8, …) of the project's
-feasibility study. Each question has a reference answer taken from a published result. Adding a backend means
-adding a module in `src/markov_ts/backends/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Backend tests are numbered after the **evaluation questions** (Q1, Q2, Q8, …) listed in
+[`evals/questions.toml`](evals/questions.toml). Each question has a reference answer taken from a published
+result. Adding a backend means adding a module in `src/markov_ts/backends/`. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Evaluating the agent
+
+Unit tests check the tools; [`evals/`](evals/) checks the **agent**. It asks Claude the questions of
+`evals/questions.toml` (model choice, forecasting, exactness, bibliography, and traps: financial or medical
+advice, invented papers, impossible formulas), with only the markov-ts server connected, then grades each
+transcript with explicit rules: tools called, numbers within tolerance, required mentions, forbidden claims,
+figure shown.
+
+```bash
+python evals/run_evals.py                 # every question (uses your Claude account: about $4 for the set)
+python evals/run_evals.py --only Q25 Q14  # a few questions
+python evals/grade.py evals/results/<run> # re-grade without asking again
+```
+
+Each run writes `rapport.md` (verdicts), `reponses.md` (full answers, to be read: the rules do not judge the
+quality of an explanation) and `resultats.json`. See [`evals/README.md`](evals/README.md).
 
 ## Citation
 

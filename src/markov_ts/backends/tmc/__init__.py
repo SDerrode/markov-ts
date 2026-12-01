@@ -33,7 +33,7 @@ INSTRUCTIONS = """\
 CITATION = """\
 # Citer awesomeTMC
 
-Article principal (prépublication, 2026) :
+Article principal (soumis à IEEE Transactions on Automatic Control, 2026, en cours d'évaluation) :
 
     S. Derrode, C. Fernandes, U. Hubert-Almuzara, F. Lehmann, W. Pieczynski.
     On a New Family of Models for Exact Fast Filtering in Gaussian Markov Switching Systems.
@@ -45,7 +45,7 @@ Second article (en préparation, 2026) :
 
 Logiciel : awesomeTMC, Zenodo, DOI concept 10.5281/zenodo.23081190 · https://pypi.org/project/awesometmc/
 
-Aucun DOI d'article n'est encore attribué : citer la prépublication et le DOI logiciel.
+Aucun DOI d'article n'est encore attribué : citer l'article comme « soumis à IEEE TAC » et le DOI logiciel.
 """
 
 ModelName = Annotated[str | None, Field(description="Nom d'un modèle (voir tmc_list_models), par ex. 'M1' ou 'model_gss_K2_q1_s1'.")]

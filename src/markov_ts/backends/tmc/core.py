@@ -18,7 +18,7 @@ LOGGERS = ("awesomeTMC", "awesometmc")
 
 PAPER = (
     "S. Derrode, C. Fernandes, U. Hubert-Almuzara, F. Lehmann, W. Pieczynski. On a New Family of Models for "
-    "Exact Fast Filtering in Gaussian Markov Switching Systems (prépublication, 2026, pas encore de DOI d'article)"
+    "Exact Fast Filtering in Gaussian Markov Switching Systems. Soumis à IEEE Transactions on Automatic Control (2026), en cours d'évaluation : non publié, pas de DOI d'article."
 )
 SOFTWARE = "Logiciel awesomeTMC (DOI du logiciel, pas de l'article) : 10.5281/zenodo.23081190"
 AB_DEFINITION = (

@@ -26,3 +26,7 @@ outputs/
 
 # Evaluation runs (transcripts, outputs)
 evals/results/
+
+# Research corpus built from local manuscripts (not for publication) and its source list
+corpus/
+corpus_sources.toml

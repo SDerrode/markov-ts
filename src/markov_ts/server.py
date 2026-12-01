@@ -11,7 +11,7 @@ import sys
 
 from mcp.server.mcpserver import MCPServer
 
-from . import __version__
+from . import __version__, documents
 from .backends import BackendStatus, discover
 
 GENERAL_INSTRUCTIONS = """\
@@ -80,6 +80,9 @@ def build_server() -> MCPServer:
         instructions += "\n".join(s.module.INSTRUCTIONS for s in active)
     else:
         instructions += "\nAucune bibliothèque n'est installée : seule la ressource markov://ecosysteme est disponible.\n"
+    has_docs, _ = documents.available()
+    if has_docs:
+        instructions += "\n" + documents.INSTRUCTIONS
 
     server = MCPServer(
         name="markov-ts",
@@ -95,6 +98,8 @@ def build_server() -> MCPServer:
 
     for s in active:
         s.module.register(server)
+    if has_docs:
+        documents.register(server)
     return server
 
 
@@ -110,6 +115,8 @@ def main() -> None:
     if args.status:
         for s in discover():
             print(f"{s.name:12s} {'active' if s.available else 'inactive'}  {s.reason}")
+        ok, reason = documents.available()
+        print(f"{'documents':12s} {'active' if ok else 'inactive'}  {reason or ', '.join(documents.load_corpus())}")
         return
     logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
     if args.http:

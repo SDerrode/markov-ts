@@ -33,7 +33,7 @@ that the tag is exactly `v` + `markov_ts.__version__`.
 2. `CHANGELOG.md`: add the `X.Y.Z` section with the date.
 3. `CITATION.cff`: `version` and `date-released`; `server.json`: both `version` fields.
 4. Full local test suite, with every backend library installed:
-   `pytest -m "slow or not slow"` and `ruff check src tests`.
+   `pytest -m "slow or not slow"` and `ruff check src tests evals`.
 5. Commit, push `main`, wait for a green CI.
 6. Tag `vX.Y.Z` and push the tag; wait for a green CI on the tag.
 7. Optional dry run: *Actions → Publish to PyPI → Run workflow → testpypi*.

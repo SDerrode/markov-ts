@@ -4,10 +4,13 @@ Les tests de `tests/` vérifient que les **outils** calculent juste. Ce banc d'e
 répond bien : il choisit le bon outil, donne les bons chiffres, rappelle les hypothèses, cite ses sources et
 refuse les questions pièges.
 
-Chaque question de [`questions.toml`](questions.toml) (numérotée d'après l'Annexe A de l'étude de faisabilité)
-est posée à Claude en mode non interactif (`claude -p`). Claude n'a alors accès qu'au serveur markov-ts. Les
+Chaque question de [`questions.toml`](questions.toml) est posée à Claude en mode non interactif (`claude -p`). Claude n'a alors accès qu'au serveur markov-ts. Les
 transcriptions sont enregistrées puis corrigées automatiquement par [`grade.py`](grade.py) : outils appelés,
-arguments clés, valeurs numériques avec tolérance, mentions obligatoires et formulations interdites.
+arguments clés, valeurs numériques avec tolérance, mentions obligatoires, formulations interdites et, pour les
+outils qui en produisent, présence de la figure dans la réponse (`figure = true`).
+
+Les questions de la catégorie « documents » (QD1, QD2) exigent un corpus local de manuscrits (voir le README,
+« Your own research documents ») : sans lui, elles échouent par construction.
 
 ```bash
 claude auth status                                   # claude doit être connecté

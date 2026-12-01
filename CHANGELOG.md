@@ -6,10 +6,44 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-01
+
+First public version. Figures, an evaluation bench for the agent, optional access to local research documents,
+and the fixes found by the evaluation campaigns.
+
+### Added
+- **Figures.** Simulation, filtering, smoothing, forecasting, classification, estimation and filter-comparison
+  tools of the four backends draw a PNG and return its path (`figure`) and caption (`figure_legende`).
+  `MARKOV_TS_FIGURES` = `fichier` (default), `image` (the PNG is also attached to the tool result) or `non`.
+  A failed plot never fails the tool (`figure_erreur`). New agent rule: show the figure, and describe what it
+  shows only if the image was received.
+- **Evaluation bench** (`evals/`): 27 questions asked to Claude with only this server connected
+  (`claude -p`), graded by explicit rules (tools, numbers with tolerance, required and forbidden claims, figure
+  shown). Reports `rapport.md`, `reponses.md`, `resultats.json`.
+- **Research documents** (optional, local): `doc_list`, `doc_search`, `doc_read` over a corpus of LaTeX
+  manuscripts converted section by section (`python -m markov_ts.documents.build`, needs pandoc): equations and
+  statements numbered as in the compiled document, citations resolved, author notes and e-mails removed,
+  publication status returned with every read. The source list (`corpus_sources.toml`) and the corpus stay
+  out of git and of the package; `corpus_sources.example.toml` shows the format.
+- `markov://<library>/readme` resources for the four libraries; agent rule 7: explain notions from these
+  resources and the tools' `hypotheses`, and tell an article DOI from a software (Zenodo) DOI.
+- `markov-ts --status` also reports the document corpus.
+
 ### Changed
 - Project renamed from `markov-mcp` to **markov-ts** before any public release: distribution, command
   and MCP server `markov-ts`, import package `markov_ts`, output variable `MARKOV_TS_OUTPUT`. The
   resource URIs keep the `markov://` scheme.
+- Paper references carry their real status: the awesomeTMC paper is submitted to IEEE TAC, the awesomePKF
+  nonlinear paper to IEEE TSP (HAL preprint); papers in preparation are labelled as such. Software (Zenodo) DOIs are in
+  a separate `logiciel` field, so that the agent no longer gives one as the article's DOI.
+- awesomeTMC outputs include the exact definition of the AB constraint.
+- `pmc_estimate` names the initial model and warns that the result depends on it.
+- `matplotlib` is a dependency.
+
+### Fixed
+- Loading a one-column CSV: the separator is now read from the header line (pandas' guess split numbers on
+  `.` or `-`); a missing column gives an explicit error listing the available ones.
+- `pmm_fit` on Y alone no longer reports whether the model is an HMM, which Y alone cannot determine.
 
 ## [0.2.0] — 2026-12-01
 
