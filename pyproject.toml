@@ -48,6 +48,7 @@ dependencies = [
     "scipy>=1.10",
     "pandas>=2.0",
     "pydantic>=2",
+    "matplotlib>=3.7",
 ]
 
 [project.optional-dependencies]

@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 
+from ... import figures as fg
 from ...common import finish, guarded, load_series, save_table, to_list
 
 LOGGERS = ("prg", "awesomepkf")
@@ -131,6 +132,11 @@ def simulate(model: str | None = None, linear: dict[str, Any] | None = None, N: 
             "dim_x": int(X.shape[1]), "dim_y": int(Y.shape[1]),
             "source": "prg (awesomepkf) simulate_N_data",
         }
+        fg.attach(res, lambda: fg.timeseries("pkf_simulation", f"Chaîne couple simulée : {name}", [
+            fg.Panel([fg.Line(X[:, i], f"x{i + 1}") for i in range(min(4, X.shape[1]))], ylabel="X (caché)"),
+            fg.Panel([fg.Line(Y[:, j], f"y{j + 1}", color=fg.PALETTE[(j + 1) % len(fg.PALETTE)]) for j in range(min(4, Y.shape[1]))],
+                     ylabel="Y (observé)"),
+        ]), "Composantes simulées de l'état caché X (en haut) et de l'observation Y (en bas), quatre au plus.")
         return finish(res, col)
 
 
@@ -172,7 +178,7 @@ def compare_filters(
             "ppf": lambda: NonLinear_PPF(p, n_particles=n_particles, sKey=seed),
             "pf": lambda: NonLinear_PF(p, n_particles=n_particles, sKey=seed),
         }
-        rows = []
+        rows, estimates = [], {}
         for fname in filters:
             if fname not in makers:
                 raise ValueError(f"Filtre inconnu : {fname!r}. Choix : {', '.join(makers)}.")
@@ -183,6 +189,7 @@ def compare_filters(
                 out = f.process_N_data(None, data_generator=iter(sim))
                 row["temps_s"] = round(time.perf_counter() - t0, 3)
                 E = np.vstack([np.asarray(o[4]).ravel() for o in out])
+                estimates[fname] = E
                 row["mse_X"] = float(np.mean((X - E) ** 2))
                 row["rmse_X"] = float(np.sqrt(row["mse_X"]))
                 try:
@@ -205,6 +212,13 @@ def compare_filters(
             "articles": [PAPER_NL],
             "logiciel": SOFTWARE,
         }
+        mse = {r["filtre"]: r.get("mse_X") for r in rows}
+        fg.attach(res, lambda: fg.timeseries("pkf_comparaison", f"Filtres sur « {name} » (graine {seed})", [
+            fg.Panel([fg.Line(X[:, 0], "vrai x1", color="black", width=2.0, alpha=0.35)]
+                     + [fg.Line(E[:, 0], f"{f} (MSE {mse[f]:.3g})", color=fg.PALETTE[i % len(fg.PALETTE)], style="-" if i == 0 else "--",
+                                width=1.0) for i, (f, E) in enumerate(estimates.items())], ylabel="x1"),
+        ], max_points=300), "Première composante de l'état vrai et de son estimation par chaque filtre (MSE sur toutes les "
+            "composantes et toute la série dans la légende) ; seuls les 300 premiers instants sont tracés ; un filtre en échec n'est pas tracé.")
         return finish(res, col)
 
 
@@ -256,6 +270,13 @@ def smooth(
             "articles": [PAPER_SLT],
             "logiciel": SOFTWARE,
         }
+        fg.attach(res, lambda: fg.timeseries("pkf_lissage", f"Filtrage et lissage : {name}", [fg.Panel([
+            fg.Line(X[:, 0], "vrai x1", color="black", width=2.0, alpha=0.35),
+            fg.Line(E_filter[:, 0], f"filtré (MSE {mse_f:.3g})", color=fg.PALETTE[1], style="--"),
+            fg.Line(ref[:, 0], f"lissé, {methods[0]} (MSE {rows[0]['mse_X_lisse']:.3g})", color=fg.PALETTE[0]),
+        ], ylabel="x1")], max_points=300), "Première composante de l'état vrai, de l'estimation filtrée et de l'estimation "
+            f"lissée par le seul lisseur {methods[0]} (les autres ne sont pas tracés : leurs écarts à celui-ci sont dans "
+            "« resultats ») ; seuls les 300 premiers instants sont tracés.")
         return finish(res, col)
 
 
@@ -374,4 +395,9 @@ def filter_observations(
             "articles": [PAPER_NL],
             "logiciel": SOFTWARE,
         }
+        fg.attach(res, lambda: fg.timeseries("pkf_filtrage", f"Filtrage ({filter}) : {name}", [
+            fg.Panel([fg.Line(Y, color=fg.PALETTE[1])], ylabel="y (observé)"),
+            fg.Panel([fg.Line(E[:, i], f"E[x{i + 1} | Y_1..n]", color=fg.PALETTE[i % len(fg.PALETTE)]) for i in range(min(4, E.shape[1]))],
+                     ylabel="X estimé"),
+        ]), "Observations et estimation filtrée des composantes de l'état caché (quatre au plus).")
         return finish(res, col)

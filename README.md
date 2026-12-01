@@ -121,7 +121,13 @@ or commit a project-level `.mcp.json` (see [`examples/mcp.json`](examples/mcp.js
 
 **Any MCP client**: `markov-ts` speaks stdio. `markov-ts --http 8765` serves Streamable HTTP on `127.0.0.1`.
 
-Generated files (CSV) go to `$MARKOV_TS_OUTPUT` (default: `./markov_ts_outputs`).
+Generated files (CSV, and PNG figures) go to `$MARKOV_TS_OUTPUT` (default: `./markov_ts_outputs`).
+
+Figures: simulation, filtering, smoothing, forecasting, classification, estimation and filter-comparison tools
+also draw a PNG and return its path in a `figure` field (with a `figure_legende` caption).
+`MARKOV_TS_FIGURES` controls them: `fichier` (default, file only), `image` (the PNG is also attached to the tool
+result, so the agent sees it and the client can display it, at a cost of about a thousand tokens per figure),
+`non` (no figures).
 
 ### Things to ask
 

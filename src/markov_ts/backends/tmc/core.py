@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 
+from ... import figures as fg
 from ...common import finish, guarded, save_table, to_list
 
 LOGGERS = ("awesomeTMC", "awesometmc")
@@ -177,6 +178,11 @@ def simulate(model: str | None = None, custom: dict[str, Any] | None = None, N: 
             "colonnes": list(cols),
             "source": "awesometmc.classes.GSSSimulator",
         }
+        fg.attach(res, lambda: fg.timeseries("tmc_simulation", f"Chaîne triplet simulée : {name}", [
+            fg.Panel([fg.Line(R, kind="step", color=fg.PALETTE[5])], ylabel="régime R"),
+            fg.Panel([fg.Line(X[:, 0], "régime", kind="classes", labels=R)], ylabel="x1 (caché)"),
+            fg.Panel([fg.Line(Y[:, 0], color=fg.PALETTE[1])], ylabel="y1 (observé)"),
+        ]), "Régimes simulés, première composante de l'état X colorée par régime, première composante de Y.")
         return finish(res, col)
 
 
@@ -269,6 +275,14 @@ def compare_filters(
             "articles": [PAPER, PAPER_EXACTNESS],
             "logiciel": SOFTWARE,
         }
+        fg.attach(res, lambda: fg.timeseries("tmc_comparaison", f"Filtres sur « {name} » (graine {seed})", [
+            fg.Panel([fg.Line(X[:, 0], "vrai x1", color="black", width=2.0, alpha=0.35)]
+                     + [fg.Line(E_by[m][:, 0], f"{m} (MSE {r['mse_X']:.3g})", color=fg.PALETTE[i % len(fg.PALETTE)],
+                                style="-" if i == 0 else "--", width=1.0) for i, (m, r) in enumerate(zip(methods, rows, strict=True))],
+                     ylabel="x1"),
+            fg.Panel([fg.Line(R, kind="step", color=fg.PALETTE[5])], ylabel="vrai régime"),
+        ], max_points=300), "Première composante de l'état vrai et de son estimation par chaque filtre (MSE sur toute la "
+            "série dans la légende), et régimes vrais ; seuls les 300 premiers instants sont tracés.")
         return finish(res, col)
 
 
@@ -315,4 +329,12 @@ def filter_data(
             "article": PAPER,
             "logiciel": SOFTWARE,
         }
+        panels = [fg.Panel([fg.Line(Y[:, 0], color=fg.PALETTE[1])], ylabel="y1 (observé)"),
+                  fg.Panel([fg.Line(E[:, 0], "E[x1 | Y_1..n]", color=fg.PALETTE[0])], ylabel="x1 estimé")]
+        if pi is not None:
+            panels.append(fg.Panel([fg.Line(pi[:, k], f"P(R_n = {k} | Y_1..n)", color=fg.PALETTE[k % len(fg.PALETTE)])
+                                    for k in range(pi.shape[1])], ylabel="probabilité", ylim=(-0.05, 1.05)))
+        fg.attach(res, lambda: fg.timeseries("tmc_filtrage", f"Filtrage ({method}) : {name}", panels),
+                  "Observations, estimation filtrée de la première composante de X"
+                  + (" et probabilités filtrées des régimes." if pi is not None else "."))
         return finish(res, col)

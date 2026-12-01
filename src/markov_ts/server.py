@@ -33,6 +33,9 @@ Règles impératives :
 7. Pour expliquer une notion (contrainte, algorithme, modèle), appuie-toi sur les ressources
    markov://<bibliothèque>/readme et les champs « hypotheses » des outils ; n'invente pas de mécanisme. Distingue
    le DOI d'un article de celui d'un logiciel (Zenodo).
+8. Figures : quand un résultat contient « figure » (chemin d'un PNG), montre-la dans ta réponse par
+   ![légende courte](chemin) et dis en une phrase ce qu'elle représente, d'après « figure_legende ». Ne décris
+   ce qu'on y voit (allure, écarts, tendances) que si l'image t'a été transmise ; sinon appuie-toi sur les chiffres.
 """
 
 LIBRARIES = {

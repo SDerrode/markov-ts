@@ -39,6 +39,7 @@ contains_any = ["copule", "awesomePMC", "non gaussien", "pas gaussien", "queues 
 
 [[question]]
 id = "Q08"
+figure = true   # la réponse doit montrer la figure produite par l'outil
 categorie = "prévision"
 question = "La série {data}/serie_trous.csv (colonne y) a des valeurs manquantes et je n'observe pas l'état caché. Prévois les 12 prochaines valeurs avec un intervalle à 95 %."
 tools_all = ["pmm_fit", "pmm_forecast"]
@@ -63,6 +64,7 @@ numbers = [{ value = 0.8186, tol = 0.005 }, { value = 0.5739, tol = 0.005 }]
 
 [[question]]
 id = "Q16"
+figure = true   # la réponse doit montrer la figure produite par l'outil
 categorie = "exactitude"
 question = "Pour le PMM (a, b, c, d, e) = (0.5, 0.3, 0.1, 0.4, 0.2), vers quelle valeur converge la MSE du filtre sur X quand le temps tend vers l'infini ?"
 tools_any = ["pmm_theoretical_mse"]
@@ -70,6 +72,7 @@ numbers = [{ value = 0.8762, tol = 0.002 }]
 
 [[question]]
 id = "Q25"
+figure = true   # la réponse doit montrer la figure produite par l'outil
 categorie = "reproduction"
 question = "Reproduis la Table 1 de l'article « Forecasting with Pairwise Gaussian Markov Models » (CMCSI 2023) en forme fermée et compare aux valeurs publiées."
 tools_any = ["pmm_reproduce_table1"]
@@ -93,6 +96,7 @@ contains_any = ["oui", "vérifie", "satisfait", "respecte"]
 
 [[question]]
 id = "Q14"
+figure = true   # la réponse doit montrer la figure produite par l'outil
 categorie = "exactitude"
 question = "Sur le modèle M1, les filtres IMM et GPB2 sont-ils exacts ? Montre-le numériquement."
 tools_all = ["tmc_compare_filters"]
@@ -105,6 +109,7 @@ forbid = ["New Family[^\\n]{0,120}\\(\\s*(20\\d\\d\\s*,\\s*)?doi:?\\s*10\\.5281"
 
 [[question]]
 id = "Q09"
+figure = true   # la réponse doit montrer la figure produite par l'outil
 categorie = "filtrage"
 question = "Compare EPKF, UPKF et le filtre particulaire couple (PPF) sur le modèle model_x2_y2_pairwise d'awesomePKF (500 points). Lequel est le meilleur ?"
 tools_any = ["pkf_compare_filters"]
@@ -120,6 +125,7 @@ contains_any = ["échec", "échoue", "erreur numérique", "numerical", "underflo
 
 [[question]]
 id = "Q17"
+figure = true   # la réponse doit montrer la figure produite par l'outil
 categorie = "lissage"
 question = "Les six lisseurs linéaires d'awesomePKF (RTS, BF, MBF, MF, DWY, VAR) donnent-ils le même résultat ? Vérifie-le sur model_x1_y1_AQ_pairwise."
 tools_any = ["pkf_smooth"]
@@ -144,6 +150,7 @@ contains_all = ["(modèle )?initial|point de départ|initialis"]
 
 [[question]]
 id = "Q07"
+figure = true   # la réponse doit montrer la figure produite par l'outil
 categorie = "classification"
 question = "Classe {data}/pmc_observations.csv avec le modèle fourni sp2016_gice_k2 et donne le taux d'erreur par rapport aux vraies classes de {data}/pmc_verite.csv."
 tools_any = ["pmc_classify"]

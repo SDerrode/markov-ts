@@ -35,6 +35,7 @@ from pmmforecast.models import REFERENCE_MODELS, ParamPMM, PMMSimulator1D
 from pmmforecast.utils.exceptions import ParamPMMError
 from scipy import stats
 
+from ... import figures as fg
 from ...common import finish, guarded, load_series, maybe_inline, save_table, standardize_nan, to_list
 
 PAPER = (
@@ -73,6 +74,10 @@ def _params(a: float, b: float, c: float, d: float, e: float) -> ParamPMM:
         return ParamPMM(float(a), float(b), float(c), float(d), float(e))
     except ParamPMMError as exc:
         raise ValueError(f"Tuple (a, b, c, d, e) = {(a, b, c, d, e)} invalide : {exc}") from exc
+
+
+def _fmt(p: ParamPMM) -> str:
+    return "(" + ", ".join(f"{v:.3g}" for v in p.get_abcde()) + ")"
 
 
 def _hmm_projection(p: ParamPMM) -> ParamPMM | None:
@@ -173,6 +178,10 @@ def simulate(
             "parametres_vrais": dict(zip(PARAM_NAMES, p.get_abcde(), strict=True)),
             "source": "pmmforecast.models.PMMSimulator1D",
         }
+        fg.attach(res, lambda: fg.timeseries("pmm_simulation", f"PMM simulé, (a,b,c,d,e) = {_fmt(p)}", [
+            fg.Panel([fg.Line(x, color=fg.PALETTE[0])], ylabel="X (caché)"),
+            fg.Panel([fg.Line(y, color=fg.PALETTE[1])], ylabel="Y (observé)"),
+        ]), "Trajectoires simulées de l'état caché X (en haut) et de l'observation Y (en bas).")
         return finish(res, col, [p.get_abcde()])
 
 
@@ -361,6 +370,9 @@ def normality_check(
             ),
             "source": "pmmforecast.inference.jarque_bera_test / ljung_box_test",
         }
+        fg.attach(res, lambda: fg.normality("pmm_normalite", f"Examen de la série ({obs.size} observations)", obs, max(n_lags, 20)),
+                  "Histogramme et gaussienne ajustée, droite de Henry (points alignés = marginale gaussienne), "
+                  "autocorrélations avec la bande ±1,96/√n d'un bruit blanc.")
         return finish(res, col)
 
 
@@ -405,6 +417,19 @@ def filter_series(
             "echelle": f"X est en unités réduites (variance 1). Y est restitué à son échelle (moyenne {mu:.4g}, écart-type {sd:.4g}).",
             "source": "pmmforecast.inference.PMMFilter1D.filter_state",
         }
+
+        def _fig() -> str:
+            miss = np.where(~st.observed, y_hat, np.nan)
+            panels = [fg.Panel([fg.Line(yy, "Y observé", color=fg.PALETTE[1]),
+                                fg.Line(miss, "valeurs manquantes prédites", kind="dots", color=fg.PALETTE[3])], ylabel="Y")]
+            if not params_from_y_only:
+                sx = 2 * np.sqrt(vx)
+                panels.insert(0, fg.Panel([fg.Line((ex - sx, ex + sx), "± 2 écarts-types", kind="band", color=fg.PALETTE[0]),
+                                           fg.Line(ex, "E[X_n | Y_1..n]", color=fg.PALETTE[0])], ylabel="X (réduit)"))
+            return fg.timeseries("pmm_filtrage", f"Filtrage PMM, (a,b,c,d,e) = {_fmt(p)}", panels)
+
+        fg.attach(res, _fig, ("Observations Y, valeurs manquantes prédites" + (
+            "." if params_from_y_only else ", et estimation filtrée de X avec sa bande à ± 2 écarts-types.")))
         return finish(res, col, [p.get_abcde()])
 
 
@@ -453,6 +478,18 @@ def forecast(
             "À long horizon, la prévision revient vers la moyenne de la série."
         )
         res["source"] = "pmmforecast.inference.PMMFilter1D.forecast"
+
+        def _fig() -> str:
+            n = yy.size
+            L = min(n, max(60, 4 * horizon))
+            xf = np.arange(n, n + horizon)
+            return fg.timeseries("pmm_prevision", f"Prévision PMM à {horizon} pas, (a,b,c,d,e) = {_fmt(p)}", [fg.Panel([
+                fg.Line(yy[n - L:], "historique", x=np.arange(n - L, n), color=fg.PALETTE[5]),
+                fg.Line((y_m - q * y_s, y_m + q * y_s), f"intervalle à {level:.0%}", kind="band", x=xf, color=fg.PALETTE[0]),
+                fg.Line(y_m, "prévision", x=xf, color=fg.PALETTE[0], width=1.8),
+            ], ylabel="Y", extra={"vline": (n - 0.5, "début de la prévision")})], max_points=10_000)
+
+        fg.attach(res, _fig, f"Fin de l'historique de Y, prévision à 1..{horizon} pas et intervalle de prévision à {level:.0%}.")
         return finish(res, col, [p.get_abcde()])
 
 
@@ -497,6 +534,13 @@ def theoretical_mse(
         res["path_fichier"] = save_table("pmm_mse_theorique", {"mse_X": th, "mse_Y": th_s[:, 1, 1]})
         res["source"] = "pmmforecast.analysis.TheoreticalMSE (éq. 18–24 de l'article)"
         res["article"] = PAPER
+        lines = [fg.Line(th, "PMM (bien spécifié)", color=fg.PALETTE[0], width=1.8)]
+        if h is not None:
+            lines.append(fg.Line(th + diff, "filtre HMM mal spécifié", color=fg.PALETTE[1], style="--", width=1.8))
+        fg.attach(res, lambda: fg.timeseries("pmm_mse_theorique", f"MSE théorique sur X, (a,b,c,d,e) = {_fmt(p)}", [
+            fg.Panel(lines, ylabel="MSE de X", extra={"vline": (start_predict_index + 0.5, "début de la prévision")})
+        ], max_points=10_000), "MSE théorique exacte sur X à chaque instant : filtrage avant la ligne pointillée, prédiction après"
+            + (" ; en tirets, le filtre HMM mal spécifié." if h is not None else "."))
         return finish(res, col, [p.get_abcde()] + ([h.get_abcde()] if h is not None else []))
 
 
@@ -544,4 +588,12 @@ def reproduce_table1(n_exp: int = 1000, seed0: int = 0) -> dict[str, Any]:
         )
         res["source"] = "pmmforecast.inference.PMMPredictor1D, pmmforecast.analysis.TheoreticalMSE ; test pmmforecast/tests/test_paper_reproduction.py"
         res["article"] = PAPER
+        vals = {"PMM forme fermée": theo["pmm"], "HMM forme fermée": theo["hmm"]}
+        if n_exp > 0:
+            vals |= {"PMM Monte-Carlo": res["monte_carlo"]["pmm"], "HMM Monte-Carlo": res["monte_carlo"]["hmm"]}
+        fg.attach(res, lambda: fg.bars("pmm_table1", "Table 1 de l'article CMCSI 2023 : MSE de prédiction de X", vals,
+                                       "MSE de prédiction", ref={"PMM forme fermée": paper["pmm"], "HMM forme fermée": paper["hmm"]},
+                                       ref_label="valeurs publiées"),
+                  "MSE de prédiction PMM et HMM, en forme fermée" + (" et par Monte-Carlo" if n_exp > 0 else "")
+                  + " ; losanges : valeurs publiées dans la Table 1.")
         return finish(res, col, [pmm.get_abcde(), hmm.get_abcde()])

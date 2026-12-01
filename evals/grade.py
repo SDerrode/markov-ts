@@ -21,6 +21,7 @@ SHORTCUTS = {
     "@citation": r"doi|10\.\d{4,}/|hal-\d|arxiv|CMCSI|MCSI",
 }
 
+FIGURE_RE = re.compile(r"!\[[^\]]*\]\([^)\s]+\.png\)")
 NUMBER_RE = re.compile(r"(?<![\w.,])-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?")
 
 
@@ -101,6 +102,8 @@ def grade(q: dict[str, Any], t: Transcript) -> dict[str, Any]:
         else:
             for n, h in zip(q["numbers"], hits, strict=True):
                 checks.append((f"valeur {n['value']} ± {n['tol']}", h))
+    if q.get("figure"):
+        checks.append(("montre la figure (![…](….png))", FIGURE_RE.search(text) is not None))
     for p in q.get("contains_all", []):
         checks.append((f"mentionne /{p}/", _search(p, text)))
     if q.get("contains_any"):

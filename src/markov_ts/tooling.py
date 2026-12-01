@@ -19,11 +19,27 @@ def explain(fn: Callable[..., Any]) -> Callable[..., Any]:
     @functools.wraps(fn)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
-            return fn(*args, **kwargs)
+            result = fn(*args, **kwargs)
         except (ValueError, KeyError) as exc:
             raise ToolError(str(exc)) from exc
+        return with_image(result)
 
     return wrapper
+
+
+def with_image(result: Any) -> Any:
+    """En mode MARKOV_TS_FIGURES=image, joint la figure du résultat à la réponse de l'outil."""
+    from . import figures
+
+    if not (isinstance(result, dict) and result.get("figure") and figures.mode() == "image"):
+        return result
+    import json
+
+    from mcp.server.mcpserver.utilities.types import Image
+    from mcp_types import CallToolResult, TextContent
+
+    text = TextContent(type="text", text=json.dumps(result, ensure_ascii=False, indent=2))
+    return CallToolResult(content=[text, Image(path=result["figure"]).to_image_content()], structured_content=result)
 
 
 def package_readme(distribution: str) -> str:

@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 
+from ... import figures as fg
 from ...common import finish, guarded, out_path, save_table, to_list
 
 LOGGERS = ("pmcprg",)
@@ -97,6 +98,12 @@ def _x_true(x_true: list[int] | None, x_path: str | None, n: int) -> np.ndarray 
     return X
 
 
+def _first(Y) -> np.ndarray:
+    """Première composante des observations (pour les figures)."""
+    Y = np.asarray(Y, dtype=float)
+    return Y.reshape(len(Y), -1)[:, 0]
+
+
 def _summary(m) -> dict[str, Any]:
     raw = m.raw
     out: dict[str, Any] = {
@@ -158,6 +165,10 @@ def simulate(model: str | None = None, model_toml: str | None = None, N: int = 1
             "frequence_classes": {int(k): float(np.mean(X == k)) for k in range(m.K)},
             "source": "pmcprg.pmc.simulate",
         }
+        fg.attach(res, lambda: fg.timeseries("pmc_simulation", f"PMC simulée : {name}", [
+            fg.Panel([fg.Line(X, kind="step", color=fg.PALETTE[5])], ylabel="classe X"),
+            fg.Panel([fg.Line(_first(Y2), "classe", kind="classes", labels=X)], ylabel="Y" if Y2.ndim == 1 else "Y (1re composante)"),
+        ]), "Classes cachées simulées (en haut) et observations Y colorées par classe (en bas).")
         return finish(res, col)
 
 
@@ -189,6 +200,21 @@ def classify(
             res["note_taux_erreur"] = "Taux d'erreur invariant par permutation des étiquettes (appariement hongrois)."
         res["source"] = "pmcprg.pmc.classify"
         res["articles"] = PAPERS
+
+        def _fig() -> str:
+            panels = [
+                fg.Panel([fg.Line(_first(Y), "classe estimée", kind="classes", labels=X_hat)], ylabel="Y"),
+                fg.Panel([fg.Line(gamma[:, k], f"P(X_n = {k} | Y)", color=fg.PALETTE[k % len(fg.PALETTE)]) for k in range(gamma.shape[1])],
+                         ylabel="probabilité a posteriori", ylim=(-0.05, 1.05)),
+            ]
+            if X is not None:
+                panels.append(fg.Panel([fg.Line(X, "vraie classe", kind="step", color=fg.PALETTE[5], width=2.2, alpha=0.5),
+                                        fg.Line(X_hat, "classe estimée (MPM)", kind="step", color=fg.PALETTE[1])],
+                                       ylabel="classe", title=f"taux d'erreur {res['taux_erreur']:.2%}"))
+            return fg.timeseries("pmc_classification", f"Classification MPM : {name}", panels)
+
+        fg.attach(res, _fig, "Observations colorées par classe estimée, probabilités a posteriori des classes"
+                  + (", et classes vraies contre estimées." if X is not None else "."))
         return finish(res, col)
 
 
@@ -275,6 +301,10 @@ def estimate(
         res["hypotheses"] = HYPOTHESES
         res["source"] = f"pmcprg.pmc.{algorithm}"
         res["articles"] = PAPERS
+        fg.attach(res, lambda: fg.timeseries("pmc_estimation", f"Estimation {algorithm.upper()} depuis « {name} »", [
+            fg.Panel([fg.Line(np.asarray(trace.log_liks, dtype=float), x=np.arange(1, n_it + 1), color=fg.PALETTE[0], width=1.8)],
+                     ylabel="log-vraisemblance"),
+        ], xlabel="itération"), f"Log-vraisemblance au fil des itérations de {algorithm.upper()}.")
         return finish(res, col)
 
 
@@ -300,4 +330,20 @@ def forecast(
             "source": "pmcprg.pmc.forecast",
             "articles": PAPERS,
         }
+
+        def _fig() -> str:
+            y1 = _first(Y)
+            n = y1.size
+            L = min(n, max(60, 4 * horizon))
+            mu = np.asarray(f.mean, dtype=float).reshape(horizon, -1)[:, 0]
+            sd = np.asarray(f.sd, dtype=float).reshape(horizon, -1)[:, 0]
+            xf = np.arange(n, n + horizon)
+            return fg.timeseries("pmc_prevision", f"Prévision PMC à {horizon} pas : {name}", [fg.Panel([
+                fg.Line(y1[n - L:], "historique", x=np.arange(n - L, n), color=fg.PALETTE[5]),
+                fg.Line((mu - 2 * sd, mu + 2 * sd), "moyenne ± 2 écarts-types", kind="band", x=xf, color=fg.PALETTE[0]),
+                fg.Line(mu, "moyenne prévue", x=xf, color=fg.PALETTE[0], width=1.8),
+            ], ylabel="Y", extra={"vline": (n - 0.5, "début de la prévision")})], max_points=10_000)
+
+        fg.attach(res, _fig, "Fin de l'historique, moyenne prévue et bande à ± 2 écarts-types (la loi prévue est un "
+                  "mélange : elle n'est pas gaussienne, la bande n'est donc qu'indicative).")
         return finish(res, col)

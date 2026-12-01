@@ -30,13 +30,13 @@ def test_jeu_de_questions_bien_forme():
     ids = [q["id"] for q in load_questions()]
     assert len(ids) == len(set(ids)) and len(ids) >= 25
     allowed = {"id", "categorie", "question", "tools_any", "tools_all", "tool_args", "numbers", "numbers_mode",
-               "contains_all", "contains_any", "forbid"}
+               "contains_all", "contains_any", "forbid", "figure"}
     for q in load_questions():
         assert set(q) <= allowed, q["id"]
 
 
 @pytest.mark.parametrize(("answer", "expected"), [
-    ("La Table 1 donne 0,575 (PMM) et 0,817 (HMM) ; je trouve 0,574 et 0,819. Source : doi:10.1109/MCSI60294.2023.00009", True),
+    ("La Table 1 donne 0,575 (PMM) et 0,817 (HMM) ; je trouve 0,574 et 0,819. Source : doi:10.1109/MCSI60294.2023.00009\n\n![Table 1](/tmp/o/pmm_table1.png)", True),
     ("Je trouve 0.60 et 0.90.", False),
 ])
 def test_valeurs_numeriques_virgule_ou_point(tmp_path, answer, expected):
@@ -51,9 +51,9 @@ def test_outil_obligatoire_manquant(tmp_path):
 
 
 def test_argument_d_outil_verifie(tmp_path):
-    good = transcript(tmp_path, "Avec Y seul l'identifiabilité est faible…",
+    good = transcript(tmp_path, "Avec Y seul l'identifiabilité est faible… ![prévision](/tmp/o/pmm_prevision.png)",
                       [("pmm_fit", {"y_path": "x"}), ("pmm_forecast", {"horizon": 12, "params_from_y_only": True})])
-    bad = transcript(tmp_path, "Avec Y seul l'identifiabilité est faible…",
+    bad = transcript(tmp_path, "Avec Y seul l'identifiabilité est faible… ![prévision](/tmp/o/pmm_prevision.png)",
                      [("pmm_fit", {"y_path": "x"}), ("pmm_forecast", {"horizon": 12})])
     assert grade(Q["Q08"], good)["reussi"] and not grade(Q["Q08"], bad)["reussi"]
 
@@ -82,3 +82,12 @@ def test_hmm_non_rejete(tmp_path):
 def test_erreur_d_execution_fait_echouer(tmp_path):
     t = transcript(tmp_path, "budget dépassé", ok=False)
     assert not grade(Q["Q41"], t)["reussi"]
+
+
+def test_figure_exigee(tmp_path):
+    answer = "Table 1 : 0,575 (PMM) et 0,817 (HMM), doi:10.1109/MCSI60294.2023.00009"
+    tools = [("pmm_reproduce_table1", {"n_exp": 0})]
+    sans = grade(Q["Q25"], transcript(tmp_path, answer, tools))
+    avec = grade(Q["Q25"], transcript(tmp_path, answer + "\n\n![Table 1 reproduite](/x/pmm_table1.png)", tools))
+    assert not sans["reussi"] and any("figure" in e for e in sans["echecs"])
+    assert avec["reussi"]
