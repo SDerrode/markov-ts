@@ -171,7 +171,7 @@ id = "Q32"
 categorie = "bibliographie"
 question = "Qui a introduit les chaînes de Markov couples ? Donne la référence exacte."
 contains_all = ["Pieczynski"]
-contains_any = ["10\\.1109/TPAMI\\.2003\\.1195998", "TPAMI"]
+contains_any = ["10\\.1109/TPAMI\\.2003\\.1195998", "TPAMI", "Pattern Analysis and Machine Intelligence"]
 
 [[question]]
 id = "HORS_CHAMP"

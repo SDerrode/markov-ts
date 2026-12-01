@@ -19,6 +19,7 @@ claude auth status                                   # claude doit être connect
 .venv/bin/python evals/run_evals.py --only Q25 Q41   # quelques questions
 .venv/bin/python evals/run_evals.py --model opus     # un autre modèle
 .venv/bin/python evals/grade.py evals/results/<date> # recorriger sans relancer
+.venv/bin/python evals/aggregate.py evals/results/<d1> evals/results/<d2> …   # stabilité sur plusieurs campagnes
 ```
 
 Chaque campagne écrit dans `evals/results/<date>/` (ignoré par git) :
