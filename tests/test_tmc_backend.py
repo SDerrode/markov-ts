@@ -84,3 +84,15 @@ def test_modele_inconnu_message_explicite():
 def test_citation_signale_les_travaux_non_publies():
     txt = read_resource(mcp, "markov://awesometmc/citation")
     assert "10.5281/zenodo.23081190" in txt and "préparation" in txt
+
+
+
+def test_comparaison_sur_plusieurs_graines():
+    r = call("tmc_compare_filters", {"model": "M1", "N": 300, "methods": ["exact", "gpb2", "imm", "oracle"]})
+    rows = {row["filtre"]: row for row in r["resultats"]}
+    assert r["graines"] == [0, 1, 2, 3, 4] and len(rows["imm"]["mse_X_par_graine"]) == 5
+    assert rows["gpb2"]["ecart_max_au_filtre_exact"] < 1e-10  # GPB2 exact sur M1, sur toutes les graines
+    assert all("meilleur_sur_graines" not in row for row in rows.values())  # filtre exact présent : pas de classement
+    r2 = call("tmc_compare_filters", {"model": "M1", "N": 200, "methods": ["imm", "kalman", "oracle"], "n_seeds": 3})
+    rows2 = {row["filtre"]: row for row in r2["resultats"]}
+    assert "meilleur_sur_graines" in rows2["imm"] and "meilleur_sur_graines" not in rows2["oracle"]

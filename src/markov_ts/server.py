@@ -38,6 +38,10 @@ Règles impératives :
 8. Figures : quand un résultat contient « figure » (chemin d'un PNG), montre-la dans ta réponse par
    ![légende courte](chemin) et dis en une phrase ce qu'elle représente, d'après « figure_legende ». Ne décris
    ce qu'on y voit (allure, écarts, tendances) que si l'image t'a été transmise ; sinon appuie-toi sur les chiffres.
+9. Comparaisons sur données simulées (outils *_compare_filters, pkf_smooth_nonlinear) : appuie une recommandation
+   sur la moyenne ET l'écart-type entre graines (n_seeds ≥ 5, le défaut) et sur « meilleur_sur_graines ». Si
+   l'écart entre deux méthodes est plus petit que l'écart-type, dis qu'elles ne se distinguent pas. Avec une
+   seule graine, présente le classement comme indicatif. Signale les graines écartées et les échecs.
 """
 
 LIBRARIES = {

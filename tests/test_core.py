@@ -99,3 +99,30 @@ def test_load_series_colonne_absente_message_explicite(tmp_path):
     p.write_text("t,val\n" + "\n".join(f"{i},{i}" for i in range(8)))
     with pytest.raises(ValueError, match="colonnes : \\['t', 'val'\\]"):
         load_series(path=str(p), column="y")
+
+
+def test_summarize_seeds_moyenne_victoires_echecs():
+    from markov_ts.common import summarize_seeds
+
+    runs = [
+        [{"m": "a", "mse": 1.0, "t": 1.0}, {"m": "b", "mse": 2.0, "t": 3.0}, {"m": "o", "mse": 0.1}],
+        [{"m": "a", "mse": 3.0, "t": 1.0}, {"m": "b", "mse": 2.0, "t": 3.0}, {"m": "o", "mse": 0.1}],
+        [{"m": "a", "mse": 2.0, "t": 1.0}, {"m": "b", "echec": "Err: x"}, {"m": "o", "mse": 0.1}],
+    ]
+    rows = {r["m"]: r for r in summarize_seeds(runs, "m", "mse", mean_keys=("t",), not_competing=("o",))}
+    assert rows["a"]["mse"] == 2.0 and rows["a"]["mse_par_graine"] == [1.0, 3.0, 2.0]
+    assert rows["a"]["meilleur_sur_graines"] == "2 / 3" and rows["b"]["meilleur_sur_graines"] == "1 / 3"
+    assert "meilleur_sur_graines" not in rows["o"]  # borne (oracle) : hors classement
+    assert rows["b"]["echecs_partiels"].startswith("1 graine(s) sur 3") and rows["b"]["mse"] == 2.0
+    single = summarize_seeds(runs[:1], "m", "mse", mean_keys=("t",))
+    assert single[0] == {"m": "a", "mse": 1.0, "t": 1.0}  # une graine : ligne simple, sans champs de dispersion
+    none = {r["m"]: r for r in summarize_seeds(runs, "m", "mse", count_wins=False)}
+    assert all("meilleur_sur_graines" not in r for r in none.values())
+
+
+def test_seeds_list_bornes():
+    from markov_ts.common import seeds_list
+
+    assert seeds_list(3, 4) == [3, 4, 5, 6]
+    with pytest.raises(ValueError):
+        seeds_list(0, 0)

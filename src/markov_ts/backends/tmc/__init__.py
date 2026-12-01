@@ -100,10 +100,12 @@ def register(mcp: MCPServer) -> None:
         N: Annotated[int, Field(ge=10, le=100_000)] = 1000, seed: int = 0,
         methods: Annotated[list[str] | None, Field(description="Parmi exact, gpb2, imm, rbpf, kalman, oracle. Par défaut : tous sauf rbpf.")] = None,
         n_particles: Annotated[int, Field(ge=10, le=5000)] = 200,
+        n_seeds: Annotated[int, Field(ge=1, le=50, description="Nombre de simulations (graines seed, seed+1, …) sur lesquelles moyenner ; ≥ 5 pour classer des filtres approchés.")] = 5,
     ) -> dict[str, Any]:
-        """Simule le modèle puis compare les filtres : MSE sur X, taux d'erreur sur le régime, temps de calcul et
-        écart au filtre exact (un filtre approché est exact sur le modèle si cet écart est nul à la précision machine)."""
-        return core.compare_filters(model, custom, N, seed, methods, n_particles)
+        """Simule le modèle sur n_seeds graines puis compare les filtres : MSE moyenne sur X et écart-type entre
+        graines, taux d'erreur sur le régime, temps de calcul et écart maximal au filtre exact (un filtre approché
+        est exact sur le modèle si cet écart est nul à la précision machine)."""
+        return core.compare_filters(model, custom, N, seed, methods, n_particles, n_seeds)
 
     @mcp.tool(title="Filtrer des observations")
     @explain

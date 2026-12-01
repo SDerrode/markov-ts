@@ -32,6 +32,11 @@ and the fixes found by the evaluation campaigns.
   non-pairwise models), with filtering and smoothing MSE, smoothing gain, run time and a figure. A smoother
   that degrades the filtered estimate is flagged (`alerte`), a numerical failure reported (`echec`).
 - `evals/aggregate.py`: stability report over several campaigns.
+- `n_seeds` (default 5) on `pkf_compare_filters`, `pkf_smooth_nonlinear` and `tmc_compare_filters`: results
+  averaged over several simulations, with the spread between seeds, the per-seed values and the number of
+  seeds where each method wins (not counted for the oracle, nor when the exact TMC filter is present). Seeds
+  whose *simulation* fails numerically are set aside and reported. Agent rule 9: a recommendation rests on
+  the mean and the spread; a single seed is only indicative.
 
 ### Changed
 - Project renamed from `markov-mcp` to **markov-ts** before any public release: distribution, command

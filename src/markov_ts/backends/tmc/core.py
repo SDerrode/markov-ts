@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from ... import figures as fg
-from ...common import finish, guarded, save_table, to_list
+from ...common import finish, guarded, save_table, seeds_list, summarize_seeds, to_list
 
 LOGGERS = ("awesomeTMC", "awesometmc")
 
@@ -235,54 +235,69 @@ def compare_filters(
     seed: int = 0,
     methods: list[str] | None = None,
     n_particles: int = 200,
+    n_seeds: int = 5,
 ) -> dict[str, Any]:
     if not 10 <= N <= 100_000:
         raise ValueError("N doit être entre 10 et 100 000.")
+    seeds = seeds_list(seed, n_seeds)
     with guarded(LOGGERS) as col:
         p, name = load_params(model, custom)
         exact_ok = _exactness(p)["contrainte_AB_satisfaite"]
         methods = methods or (["exact", "gpb2", "imm", "kalman", "oracle"] if exact_ok else ["gpb2", "imm", "kalman", "oracle"])
         if "exact" in methods and not exact_ok:
             raise ValueError("Ce modèle ne vérifie pas la contrainte AB : le filtre exact rapide n'est pas applicable.")
-        if "rbpf" in methods and N * n_particles > 2_000_000:
-            raise ValueError("rbpf trop coûteux : réduire N ou n_particles (N × n_particles ≤ 2 000 000).")
-        R, X, Y = _simulate(p, N, seed)
-        rows = []
-        E_by = {}
-        for m in methods:
-            E, pi, dt = _run_filter(m, p, Y, R, n_particles, seed)
-            E_by[m] = E
-            row = {"filtre": m, "description": FILTER_LABELS.get(m, m), "mse_X": float(np.mean((X - E) ** 2)), "temps_s": round(dt, 4)}
-            if pi is not None:
-                row["taux_erreur_regime_MAP"] = float(np.mean(np.argmax(pi, axis=1) != R))
-            rows.append(row)
-        ref = "exact" if "exact" in E_by else None
-        if ref:
-            for row in rows:
-                row["ecart_max_au_filtre_exact"] = float(np.max(np.abs(E_by[row["filtre"]] - E_by[ref])))
+        if "rbpf" in methods and N * n_particles * n_seeds > 5_000_000:
+            raise ValueError("rbpf trop coûteux : réduire N, n_particles ou n_seeds (N × n_particles × n_seeds ≤ 5 000 000).")
+
+        def once(s: int):
+            R, X, Y = _simulate(p, N, s)
+            rows, E_by = [], {}
+            for m in methods:
+                E, pi, dt = _run_filter(m, p, Y, R, n_particles, s)
+                E_by[m] = E
+                row = {"filtre": m, "description": FILTER_LABELS.get(m, m), "mse_X": float(np.mean((X - E) ** 2)), "temps_s": round(dt, 4)}
+                if pi is not None:
+                    row["taux_erreur_regime_MAP"] = float(np.mean(np.argmax(pi, axis=1) != R))
+                rows.append(row)
+            if "exact" in E_by:
+                for row in rows:
+                    row["ecart_max_au_filtre_exact"] = float(np.max(np.abs(E_by[row["filtre"]] - E_by["exact"])))
+            return rows, E_by, R, X
+
+        runs = [once(s) for s in seeds]
+        rows = summarize_seeds([r for r, _, _, _ in runs], "filtre", "mse_X", mean_keys=("taux_erreur_regime_MAP", "temps_s"),
+                               max_keys=("ecart_max_au_filtre_exact",), not_competing=("oracle",),
+                               count_wins="exact" not in methods)
+        n = len(seeds)
         res = {
-            "modele": name, "N": N, "graine": seed,
+            "modele": name, "N": N, "graines": seeds,
             "resultats": rows,
             "exactitude": _exactness(p),
             "lecture": (
-                "Sur un modèle AB, le filtre exact donne E[X_n|Y_1..n] exactement : un filtre approché est exact sur "
-                "ce modèle si son écart au filtre exact est de l'ordre de la précision machine (tous les filtres partent "
-                "de la loi stationnaire). L'oracle connaît les régimes : c'est une borne inférieure de la MSE, pas un "
-                "filtre utilisable."
+                f"MSE et taux d'erreur moyennés sur {n} simulation(s) (graines {seeds[0]} à {seeds[-1]}) ; l'écart au "
+                "filtre exact est le maximum sur toutes les simulations. Sur un modèle AB, le filtre exact donne "
+                "E[X_n|Y_1..n] exactement : un filtre approché est exact sur ce modèle si son écart au filtre exact est "
+                "de l'ordre de la précision machine (tous les filtres partent de la loi stationnaire). L'oracle connaît "
+                "les régimes : c'est une borne inférieure de la MSE, pas un filtre utilisable (il n'entre pas dans "
+                "« meilleur_sur_graines »). Quand le filtre exact est présent, il est optimal par construction : "
+                "les filtres ne sont pas classés par graine (un filtre approché ne le bat que par fluctuation)."
+                + (" Une seule simulation : le classement des MSE est indicatif, à confirmer avec n_seeds ≥ 5." if n == 1 else "")
             ),
             "hypotheses": HYPOTHESES,
             "source": "awesometmc.filter.GSSFilter, awesometmc.experiments.reference_filters",
             "articles": [PAPER, PAPER_EXACTNESS],
             "logiciel": SOFTWARE,
         }
-        fg.attach(res, lambda: fg.timeseries("tmc_comparaison", f"Filtres sur « {name} » (graine {seed})", [
+        rows1, E_by, R, X = runs[0]
+        fg.attach(res, lambda: fg.timeseries("tmc_comparaison", f"Filtres sur « {name} » (graine {seeds[0]})", [
             fg.Panel([fg.Line(X[:, 0], "vrai x1", color="black", width=2.0, alpha=0.35)]
                      + [fg.Line(E_by[m][:, 0], f"{m} (MSE {r['mse_X']:.3g})", color=fg.PALETTE[i % len(fg.PALETTE)],
-                                style="-" if i == 0 else "--", width=1.0) for i, (m, r) in enumerate(zip(methods, rows, strict=True))],
+                                style="-" if i == 0 else "--", width=1.0) for i, (m, r) in enumerate(zip(methods, rows1, strict=True))],
                      ylabel="x1"),
             fg.Panel([fg.Line(R, kind="step", color=fg.PALETTE[5])], ylabel="vrai régime"),
-        ], max_points=300), "Première composante de l'état vrai et de son estimation par chaque filtre (MSE sur toute la "
-            "série dans la légende), et régimes vrais ; seuls les 300 premiers instants sont tracés.")
+        ], max_points=300), "Première composante de l'état vrai et de son estimation par chaque filtre, et régimes vrais, "
+            "pour la première simulation seulement (MSE de cette simulation dans la légende) ; seuls les 300 premiers "
+            "instants sont tracés.")
         return finish(res, col)
 
 

@@ -50,9 +50,9 @@ Run `markov-ts --status` to see which backends are active.
 |---|---|
 | `pkf_list_models` | Linear and nonlinear pairwise models, filters, sigma-point sets |
 | `pkf_simulate` | Simulate `(X, Y)` from a library model or a custom linear model `{A, Q, dim_x, dim_y}` |
-| `pkf_compare_filters` | EPKF / UPKF / PPF (/ UKF / PF) on simulated data: MSE, RMSE, NEES, run time; numerical failures reported |
+| `pkf_compare_filters` | EPKF / UPKF / PPF (/ UKF / PF) on simulated data, averaged over `n_seeds` simulations (default 5): MSE and its spread, wins per seed, NEES, run time; numerical failures reported |
 | `pkf_smooth` | The six linear smoothers (RTS, BF, MBF, MF, DWY, VAR): smoothing gain and agreement between them |
-| `pkf_smooth_nonlinear` | Nonlinear smoothers EPKS, UPKS, particle smoother PPS (and UKS on non-pairwise models): filtering vs smoothing MSE, gain, time; a smoother that degrades the estimate is flagged |
+| `pkf_smooth_nonlinear` | Nonlinear smoothers EPKS, UPKS, particle smoother PPS (and UKS on non-pairwise models), over `n_seeds` simulations: filtering vs smoothing MSE, gain, time; a smoother that degrades the estimate is flagged |
 | `pkf_backaction_test` | Likelihood-ratio test of measurement back-action (`A_xy = 0`), partial EM |
 | `pkf_filter` | Filter a real 1-D observation series |
 
@@ -73,7 +73,7 @@ Run `markov-ts --status` to see which backends are active.
 | `tmc_list_models` | Paper models M1–M3 and library presets |
 | `tmc_describe_model` | AB constraint (exact fast filter available?), exactness domains of IMM and GPB2 |
 | `tmc_simulate` | Simulate regimes, states and observations |
-| `tmc_compare_filters` | Exact filter vs GPB2, IMM, RBPF, single Kalman, oracle: MSE, regime error, time, gap to the exact filter |
+| `tmc_compare_filters` | Exact filter vs GPB2, IMM, RBPF, single Kalman, oracle, over `n_seeds` simulations: MSE, regime error, time, maximal gap to the exact filter |
 | `tmc_filter` | Filter real observations (exact filter when the model allows it) |
 
 ### pmmforecast — 1-D Gaussian pairwise Markov model

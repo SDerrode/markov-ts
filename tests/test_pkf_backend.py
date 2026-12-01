@@ -83,12 +83,15 @@ def test_citation_hal():
 
 
 def test_q40_lisseurs_non_lineaires():
-    r = call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 300, "seed": 2})
+    r = call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 300})  # 5 graines par défaut
     rows = {row["lisseur"]: row for row in r["resultats"]}
     assert r["couple"] and set(rows) == {"epks", "upks", "pps"}  # UKS exclu d'office sur un modèle couple
-    assert rows["upks"]["gain_du_lissage_pct"] > 30 and rows["pps"]["gain_du_lissage_pct"] > 30
-    assert "alerte" in rows["epks"]  # la linéarisation dégrade le lissage sur ce modèle : c'est signalé
+    assert r["graines"] == [0, 1, 2, 3, 4] and len(rows["upks"]["mse_X_lisse_par_graine"]) == 5
+    assert rows["upks"]["gain_du_lissage_pct"] > 10 and rows["pps"]["gain_du_lissage_pct"] > 10
+    assert "alerte" in rows["epks"] and "5 simulation(s) sur 5" in rows["epks"]["alerte"]  # dégradation systématique
     assert r["meilleur_lisseur"] in ("upks", "pps") and "non publié" in r["note_articles"]
+    one = call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 100, "n_seeds": 1, "smoothers": ["epks"]})
+    assert "indicatif" in one["lecture"] and "mse_X_lisse_par_graine" not in one["resultats"][0]
 
 
 def test_lisseurs_non_lineaires_modele_classique_et_refus():

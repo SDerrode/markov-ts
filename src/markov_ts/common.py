@@ -189,3 +189,67 @@ def finish(
     if notes:
         result["avertissements_bibliotheque"] = notes
     return result
+
+
+def seeds_list(seed: int, n_seeds: int) -> list[int]:
+    if not 1 <= n_seeds <= 50:
+        raise ValueError("n_seeds doit être entre 1 et 50.")
+    return [seed + k for k in range(n_seeds)]
+
+
+def summarize_seeds(
+    runs: Sequence[Sequence[dict[str, Any]]],
+    name_key: str,
+    metric: str,
+    mean_keys: Sequence[str] = (),
+    max_keys: Sequence[str] = (),
+    not_competing: Sequence[str] = (),
+    count_wins: bool = True,
+) -> list[dict[str, Any]]:
+    """Résume une comparaison de méthodes répétée sur plusieurs graines.
+
+    ``runs[i]`` est la liste des lignes (une par méthode) obtenues avec la i-ème graine. Pour chaque méthode :
+    moyenne et écart-type de ``metric`` (plus bas = meilleur) et ses valeurs par graine, moyenne des
+    ``mean_keys``, maximum des ``max_keys``, nombre de graines où la méthode est la meilleure, échecs et alertes.
+    Avec une seule graine, les champs sont ceux d'une ligne simple. Les méthodes de ``not_competing`` (bornes
+    comme un oracle) ne sont pas comptées dans « meilleur_sur_graines ».
+    """
+    names = list(dict.fromkeys(r[name_key] for run in runs for r in run))
+    wins: dict[str, int] = dict.fromkeys(names, 0)
+    for run in runs:
+        ok = [r for r in run if metric in r and r[name_key] not in not_competing]
+        if ok:
+            wins[min(ok, key=lambda r: r[metric])[name_key]] += 1
+    n = len(runs)
+    out = []
+    for name in names:
+        rows = [r for run in runs for r in run if r[name_key] == name]
+        ok = [r for r in rows if metric in r]
+        d: dict[str, Any] = {k: v for k, v in rows[0].items() if k in (name_key, "description")}
+        if ok:
+            vals = np.array([r[metric] for r in ok], dtype=float)
+            d[metric] = float(vals.mean())
+            if n > 1:
+                d[f"{metric}_ecart_type"] = float(vals.std(ddof=1)) if vals.size > 1 else None
+                d[f"{metric}_par_graine"] = [round(float(v), 6) for v in vals]
+            for k in mean_keys:
+                ks = [r[k] for r in ok if r.get(k) is not None]
+                if ks:
+                    d[k] = float(np.mean(ks)) if n > 1 else ks[0]
+            for k in max_keys:
+                ks = [r[k] for r in ok if r.get(k) is not None]
+                if ks:
+                    d[k] = float(np.max(ks))
+        fails = [r["echec"] for r in rows if "echec" in r]
+        if fails:
+            if len(fails) == len(rows):
+                d["echec"] = fails[0] + (f" (sur les {n} graines)" if n > 1 else "")
+            else:
+                d["echecs_partiels"] = f"{len(fails)} graine(s) sur {n} : {fails[0]}"
+        alerts = [r["alerte"] for r in rows if "alerte" in r]
+        if alerts:
+            d["alerte"] = alerts[0] + (f" (sur {len(alerts)} graine(s) sur {n})" if n > 1 else "")
+        if n > 1 and count_wins and name not in not_competing:
+            d["meilleur_sur_graines"] = f"{wins[name]} / {n}"
+        out.append(d)
+    return out

@@ -101,10 +101,12 @@ def register(mcp: MCPServer) -> None:
         filters: Annotated[list[str] | None, Field(description="Parmi epkf, upkf, ppf, ukf, pf (modèles non linéaires). Ignoré pour un modèle linéaire (PKF).")] = None,
         sigma_set: Annotated[str, Field(description="Jeu de points sigma pour UPKF/UKF : wan2000, cpkf, lerner2002, ito2000.")] = "wan2000",
         n_particles: Annotated[int, Field(ge=10, le=10_000)] = 300,
+        n_seeds: Annotated[int, Field(ge=1, le=50, description="Nombre de simulations (graines seed, seed+1, …) sur lesquelles moyenner ; ≥ 5 pour recommander une méthode.")] = 5,
     ) -> dict[str, Any]:
-        """Simule le modèle puis compare les filtres : MSE et RMSE sur l'état caché, NEES (cohérence), temps de
+        """Simule le modèle sur n_seeds graines puis compare les filtres : MSE et RMSE moyennes sur l'état caché,
+        écart-type entre graines, nombre de graines où chaque filtre est le meilleur, NEES (cohérence), temps de
         calcul. Un échec numérique d'un filtre est rapporté sans interrompre la comparaison."""
-        return core.compare_filters(model, linear, N, seed, filters, sigma_set, n_particles)
+        return core.compare_filters(model, linear, N, seed, filters, sigma_set, n_particles, n_seeds)
 
     @mcp.tool(title="Lisser (six lisseurs linéaires)")
     @explain
@@ -125,11 +127,12 @@ def register(mcp: MCPServer) -> None:
         smoothers: Annotated[list[str] | None, Field(description="Parmi epks, upks, pps, uks (uks : modèles non couples seulement). Par défaut, tous ceux qui s'appliquent.")] = None,
         sigma_set: Annotated[str, Field(description="Jeu de points sigma (voir pkf_list_models).")] = "wan2000",
         n_particles: Annotated[int, Field(ge=10, le=5000, description="Particules du lisseur PPS (coût en N × n_particles²).")] = 200,
+        n_seeds: Annotated[int, Field(ge=1, le=50, description="Nombre de simulations (graines seed, seed+1, …) sur lesquelles moyenner ; ≥ 5 pour recommander une méthode.")] = 5,
     ) -> dict[str, Any]:
         """Lissage hors ligne d'un modèle couple non linéaire simulé : compare EPKS, UPKS, le lisseur particulaire
         PPS (et UKS sur un modèle non couple) par la MSE du filtre et du lisseur, le gain du lissage et le temps.
         Un lissage qui dégrade l'estimation est signalé, un échec numérique aussi."""
-        return core.smooth_nonlinear(model, linear, N, seed, smoothers, sigma_set, n_particles)
+        return core.smooth_nonlinear(model, linear, N, seed, smoothers, sigma_set, n_particles, n_seeds)
 
 
     @mcp.tool(title="Test de rétroaction de la mesure")

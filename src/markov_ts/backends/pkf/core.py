@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from ... import figures as fg
-from ...common import finish, guarded, load_series, save_table, to_list
+from ...common import finish, guarded, load_series, save_table, seeds_list, summarize_seeds, to_list
 
 LOGGERS = ("prg", "awesomepkf")
 
@@ -157,6 +157,31 @@ def simulate(model: str | None = None, linear: dict[str, Any] | None = None, N: 
         return finish(res, col)
 
 
+def _run_seeds(once, seeds: list[int]):
+    """Exécute ``once`` sur chaque graine ; écarte celles dont la *simulation* échoue (le modèle lui-même
+    déborde numériquement), en les signalant. Lève une erreur explicite si aucune ne réussit."""
+    runs, dropped = [], {}
+    for s in seeds:
+        try:
+            runs.append(once(s))
+        except _SimulationError as exc:
+            dropped[s] = str(exc.__cause__ or exc)[:160]
+    if not runs:
+        raise ValueError(f"La simulation du modèle échoue numériquement pour toutes les graines {seeds} : {next(iter(dropped.values()))}")
+    return runs, dropped
+
+
+class _SimulationError(Exception):
+    pass
+
+
+def _simulate_or_flag(p, kind: str, N: int, seed: int):
+    try:
+        return _simulate(p, kind, N, seed)
+    except Exception as exc:
+        raise _SimulationError(f"graine {seed}") from exc
+
+
 def _nees(X: np.ndarray, E: np.ndarray, P: list[np.ndarray]) -> float | None:
     try:
         vals = [float(e @ np.linalg.solve(Pk, e)) for e, Pk in zip(X - E, P, strict=True)]
@@ -173,69 +198,89 @@ def compare_filters(
     filters: list[str] | None = None,
     sigma_set: str = "wan2000",
     n_particles: int = 300,
+    n_seeds: int = 5,
 ) -> dict[str, Any]:
     if not 10 <= N <= 50_000:
         raise ValueError("N doit être entre 10 et 50 000.")
+    seeds = seeds_list(seed, n_seeds)
     with guarded(LOGGERS) as col:
         from prg import Linear_PKF, NonLinear_EPKF, NonLinear_PF, NonLinear_PPF, NonLinear_UKF, NonLinear_UPKF
 
         p, kind, name = load_param(model, linear)
-        sim, X, _ = _simulate(p, kind, N, seed)
         if kind == "lineaire":
             filters = ["pkf"]
         else:
             filters = filters or (["epkf", "upkf", "ppf"] if getattr(p, "pairwiseModel", False) else ["epkf", "upkf", "ppf", "ukf", "pf"])
-        if any(f in ("ppf", "pf") for f in filters) and N * n_particles > 5_000_000:
-            raise ValueError("Filtre particulaire trop coûteux : réduire N ou n_particles (N × n_particles ≤ 5 000 000).")
+        if any(f in ("ppf", "pf") for f in filters) and N * n_particles * n_seeds > 10_000_000:
+            raise ValueError("Filtre particulaire trop coûteux : réduire N, n_particles ou n_seeds "
+                             "(N × n_particles × n_seeds ≤ 10 000 000).")
         makers = {
-            "pkf": lambda: Linear_PKF(p, sKey=seed),
-            "epkf": lambda: NonLinear_EPKF(p, sKey=seed),
-            "upkf": lambda: NonLinear_UPKF(p, sigmaSet=sigma_set, sKey=seed),
-            "ukf": lambda: NonLinear_UKF(p, sigmaSet=sigma_set, sKey=seed),
-            "ppf": lambda: NonLinear_PPF(p, n_particles=n_particles, sKey=seed),
-            "pf": lambda: NonLinear_PF(p, n_particles=n_particles, sKey=seed),
+            "pkf": lambda s: Linear_PKF(p, sKey=s),
+            "epkf": lambda s: NonLinear_EPKF(p, sKey=s),
+            "upkf": lambda s: NonLinear_UPKF(p, sigmaSet=sigma_set, sKey=s),
+            "ukf": lambda s: NonLinear_UKF(p, sigmaSet=sigma_set, sKey=s),
+            "ppf": lambda s: NonLinear_PPF(p, n_particles=n_particles, sKey=s),
+            "pf": lambda s: NonLinear_PF(p, n_particles=n_particles, sKey=s),
         }
-        rows, estimates = [], {}
         for fname in filters:
             if fname not in makers:
                 raise ValueError(f"Filtre inconnu : {fname!r}. Choix : {', '.join(makers)}.")
-            row: dict[str, Any] = {"filtre": fname, "description": NONLINEAR_FILTERS.get(fname, "Pairwise Kalman Filter (exact, linéaire gaussien)")}
-            try:
-                f = makers[fname]()
-                t0 = time.perf_counter()
-                out = f.process_N_data(None, data_generator=iter(sim))
-                row["temps_s"] = round(time.perf_counter() - t0, 3)
-                E = np.vstack([np.asarray(o[4]).ravel() for o in out])
-                estimates[fname] = E
-                row["mse_X"] = float(np.mean((X - E) ** 2))
-                row["rmse_X"] = float(np.sqrt(row["mse_X"]))
+
+        def once(s: int):
+            sim, X, _ = _simulate_or_flag(p, kind, N, s)
+            rows, estimates = [], {}
+            for fname in filters:
+                row: dict[str, Any] = {"filtre": fname, "description": NONLINEAR_FILTERS.get(fname, "Pairwise Kalman Filter (exact, linéaire gaussien)")}
                 try:
-                    P = [np.atleast_2d(f.history[i]["PXXkp1_update"]) for i in range(len(out))]
-                    row["nees_moyen"] = _nees(X, E, P)
-                except Exception:
-                    pass
-            except Exception as exc:  # échec numérique propre à un filtre : on le rapporte sans arrêter la comparaison
-                row["echec"] = f"{type(exc).__name__}: {str(exc)[:200]}"
-            rows.append(row)
+                    f = makers[fname](s)
+                    t0 = time.perf_counter()
+                    out = f.process_N_data(None, data_generator=iter(sim))
+                    row["temps_s"] = round(time.perf_counter() - t0, 3)
+                    E = np.vstack([np.asarray(o[4]).ravel() for o in out])
+                    estimates[fname] = E
+                    row["mse_X"] = float(np.mean((X - E) ** 2))
+                    if not np.isfinite(row["mse_X"]):
+                        raise FloatingPointError("estimations non finies")
+                    row["rmse_X"] = float(np.sqrt(row["mse_X"]))
+                    try:
+                        P = [np.atleast_2d(f.history[i]["PXXkp1_update"]) for i in range(len(out))]
+                        row["nees_moyen"] = _nees(X, E, P)
+                    except Exception:
+                        pass
+                except Exception as exc:  # échec numérique propre à un filtre : rapporté sans arrêter la comparaison
+                    row.pop("mse_X", None)
+                    estimates.pop(fname, None)
+                    row["echec"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+                rows.append(row)
+            return rows, estimates, X
+
+        runs, dropped = _run_seeds(once, seeds)
+        rows = summarize_seeds([r for r, _, _ in runs], "filtre", "mse_X", mean_keys=("rmse_X", "nees_moyen", "temps_s"))
         res = {
-            "modele": name, "type": kind, "N": N, "graine": seed, "resultats": rows,
+            "modele": name, "type": kind, "N": N, "graines": seeds, "resultats": rows,
             "lecture": (
-                "MSE et RMSE sur l'état caché X (vérité simulée). Le NEES moyen est proche de 1 pour un filtre "
-                "cohérent : au-dessus, le filtre sous-estime son incertitude. Un résultat dépend de la graine : "
-                "pour conclure, répéter sur plusieurs graines."
+                f"MSE et RMSE sur l'état caché X (vérité simulée), moyennées sur {len(runs)} simulation(s) (graines "
+                f"{seeds[0]} à {seeds[-1]}) ; « meilleur_sur_graines » compte les simulations où le filtre est le "
+                "meilleur. Le NEES moyen est proche de 1 pour un filtre cohérent : au-dessus, le filtre sous-estime son "
+                "incertitude. Un écart plus petit que l'écart-type entre graines n'est pas significatif."
+                + (" Une seule simulation : le classement est indicatif, à confirmer avec n_seeds ≥ 5." if len(runs) == 1 else "")
             ),
             "hypotheses": HYPOTHESES,
             "source": "prg (awesomepkf) : Linear_PKF, NonLinear_EPKF/UPKF/PPF/UKF/PF",
             "articles": [PAPER_NL],
             "logiciel": SOFTWARE,
         }
-        mse = {r["filtre"]: r.get("mse_X") for r in rows}
-        fg.attach(res, lambda: fg.timeseries("pkf_comparaison", f"Filtres sur « {name} » (graine {seed})", [
+        if dropped:
+            res["graines_ecartees"] = {str(k): f"simulation du modèle en échec numérique : {v}" for k, v in dropped.items()}
+        first_rows, estimates, X = runs[0]
+        mse = {r["filtre"]: r.get("mse_X") for r in first_rows}
+        fg.attach(res, lambda: fg.timeseries("pkf_comparaison", f"Filtres sur « {name} » (graine {seeds[0]})", [
             fg.Panel([fg.Line(X[:, 0], "vrai x1", color="black", width=2.0, alpha=0.35)]
                      + [fg.Line(E[:, 0], f"{f} (MSE {mse[f]:.3g})", color=fg.PALETTE[i % len(fg.PALETTE)], style="-" if i == 0 else "--",
                                 width=1.0) for i, (f, E) in enumerate(estimates.items())], ylabel="x1"),
-        ], max_points=300), "Première composante de l'état vrai et de son estimation par chaque filtre (MSE sur toutes les "
-            "composantes et toute la série dans la légende) ; seuls les 300 premiers instants sont tracés ; un filtre en échec n'est pas tracé.")
+        ], max_points=300), "Première composante de l'état vrai et de son estimation par chaque filtre, pour la première "
+            "simulation seulement (MSE de cette simulation dans la légende) ; seuls les 300 premiers instants sont tracés ; "
+            "un filtre en échec n'est pas tracé.")
         return finish(res, col)
 
 
@@ -305,9 +350,11 @@ def smooth_nonlinear(
     smoothers: list[str] | None = None,
     sigma_set: str = "wan2000",
     n_particles: int = 200,
+    n_seeds: int = 5,
 ) -> dict[str, Any]:
     if not 10 <= N <= 20_000:
         raise ValueError("N doit être entre 10 et 20 000.")
+    seeds = seeds_list(seed, n_seeds)
     with guarded(LOGGERS) as col:
         from prg.classes.nonlinear_epks import NonLinear_EPKS
         from prg.classes.nonlinear_pps import NonLinear_PPS
@@ -322,49 +369,66 @@ def smooth_nonlinear(
                 raise ValueError(f"Lisseur inconnu : {sm!r}. Choix : {', '.join(NONLINEAR_SMOOTHERS)}.")
         if "uks" in smoothers and pairwise:
             raise ValueError("Le lisseur UKS classique ne s'applique pas à un modèle couple : utiliser epks, upks ou pps.")
-        if "pps" in smoothers and N * n_particles**2 > 50_000_000:
-            raise ValueError("Lisseur particulaire trop coûteux (O(N·n_p²)) : réduire N ou n_particles "
-                             "(N × n_particles² ≤ 50 000 000).")
-        sim, X, _ = _simulate(p, kind, N, seed)
+        if "pps" in smoothers and N * n_particles**2 * n_seeds > 100_000_000:
+            raise ValueError("Lisseur particulaire trop coûteux (O(N·n_p²) par simulation) : réduire N, n_particles "
+                             "ou n_seeds (N × n_particles² × n_seeds ≤ 100 000 000).")
         makers = {
-            "epks": lambda: NonLinear_EPKS(p, sKey=seed),
-            "upks": lambda: NonLinear_UPKS(p, sigmaSet=sigma_set, sKey=seed),
-            "pps": lambda: NonLinear_PPS(p, n_particles=n_particles, sKey=seed),
-            "uks": lambda: NonLinear_UKS(p, sigmaSet=sigma_set, sKey=seed),
+            "epks": lambda s: NonLinear_EPKS(p, sKey=s),
+            "upks": lambda s: NonLinear_UPKS(p, sigmaSet=sigma_set, sKey=s),
+            "pps": lambda s: NonLinear_PPS(p, n_particles=n_particles, sKey=s),
+            "uks": lambda s: NonLinear_UKS(p, sigmaSet=sigma_set, sKey=s),
         }
-        rows, smoothed = [], {}
-        for sm in smoothers:
-            row: dict[str, Any] = {"lisseur": sm, "description": NONLINEAR_SMOOTHERS[sm]}
-            try:
-                t0 = time.perf_counter()
-                out = makers[sm]().process_N_data_smoother(None, data_generator=iter(sim))
-                row["temps_s"] = round(time.perf_counter() - t0, 3)
-                Ef = np.vstack([np.asarray(o[4]).ravel() for o in out])
-                Es = np.vstack([np.asarray(o[5]).ravel() for o in out])
-                mse_f, mse_s = float(np.mean((X - Ef) ** 2)), float(np.mean((X - Es) ** 2))
-                if not (np.isfinite(mse_f) and np.isfinite(mse_s)):
-                    raise FloatingPointError("estimations non finies")
-                row |= {"mse_X_filtre": mse_f, "mse_X_lisse": mse_s,
-                        "gain_du_lissage_pct": round(100 * (mse_f - mse_s) / mse_f, 2) if mse_f > 0 else None}
-                if mse_s > mse_f:
-                    row["alerte"] = (
-                        "Le lissage dégrade l'estimation. Pour un lisseur particulaire, un petit écart peut venir de la "
-                        "variabilité Monte-Carlo : augmenter n_particles ou changer de graine." if sm == "pps" else
-                        "Le lissage dégrade l'estimation : l'approximation (linéarisation ou points sigma) est inadaptée "
-                        "à ce modèle, ou le filtre a divergé.")
-                smoothed[sm] = Es
-            except Exception as exc:  # échec numérique propre à un lisseur : rapporté sans arrêter la comparaison
-                row["echec"] = f"{type(exc).__name__}: {str(exc)[:200]}"
-            rows.append(row)
+
+        def once(s: int):
+            sim, X, _ = _simulate_or_flag(p, kind, N, s)
+            rows, smoothed = [], {}
+            for sm in smoothers:
+                row: dict[str, Any] = {"lisseur": sm, "description": NONLINEAR_SMOOTHERS[sm]}
+                try:
+                    t0 = time.perf_counter()
+                    out = makers[sm](s).process_N_data_smoother(None, data_generator=iter(sim))
+                    row["temps_s"] = round(time.perf_counter() - t0, 3)
+                    Ef = np.vstack([np.asarray(o[4]).ravel() for o in out])
+                    Es = np.vstack([np.asarray(o[5]).ravel() for o in out])
+                    mse_f, mse_s = float(np.mean((X - Ef) ** 2)), float(np.mean((X - Es) ** 2))
+                    if not (np.isfinite(mse_f) and np.isfinite(mse_s)):
+                        raise FloatingPointError("estimations non finies")
+                    row |= {"mse_X_filtre": mse_f, "mse_X_lisse": mse_s, "degrade": mse_s > mse_f}
+                    smoothed[sm] = Es
+                except Exception as exc:  # échec numérique propre à un lisseur : rapporté sans arrêter la comparaison
+                    row["echec"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+                rows.append(row)
+            return rows, smoothed, X
+
+        runs, dropped = _run_seeds(once, seeds)
+        rows = summarize_seeds([r for r, _, _ in runs], "lisseur", "mse_X_lisse", mean_keys=("mse_X_filtre", "temps_s"))
+        n = len(runs)
+        for row in rows:
+            if "mse_X_lisse" not in row:
+                continue
+            mf, ms = row["mse_X_filtre"], row["mse_X_lisse"]
+            row["gain_du_lissage_pct"] = round(100 * (mf - ms) / mf, 2) if mf > 0 else None
+            k = sum(r.get("degrade", False) for run, _, _ in runs for r in run if r["lisseur"] == row["lisseur"])
+            if ms > mf:
+                row["alerte"] = (
+                    ("Le lissage dégrade l'estimation en moyenne. Pour un lisseur particulaire, un petit écart peut venir "
+                     "de la variabilité Monte-Carlo : augmenter n_particles." if row["lisseur"] == "pps" else
+                     "Le lissage dégrade l'estimation en moyenne : l'approximation (linéarisation ou points sigma) est "
+                     "inadaptée à ce modèle, ou le filtre a divergé.")
+                    + (f" Dégradation sur {k} simulation(s) sur {n}." if n > 1 else ""))
+            elif k:
+                row["note"] = f"Le lissage dégrade l'estimation sur {k} simulation(s) sur {n}."
         ok = [r for r in rows if "mse_X_lisse" in r]
         res: dict[str, Any] = {
-            "modele": name, "type": kind, "couple": pairwise, "N": N, "graine": seed, "resultats": rows,
+            "modele": name, "type": kind, "couple": pairwise, "N": N, "graines": seeds, "resultats": rows,
             "meilleur_lisseur": min(ok, key=lambda r: r["mse_X_lisse"])["lisseur"] if ok else None,
             "lecture": (
-                "MSE sur l'état caché X (vérité simulée), filtrage puis lissage pour chaque méthode (chaque lisseur a sa "
-                "propre passe avant). Sur un modèle non linéaire, aucun lisseur n'est exact : EPKS linéarise, UPKS "
-                "approche par points sigma, PPS converge quand le nombre de particules croît. Un résultat dépend de la "
-                "graine : répéter sur plusieurs graines pour conclure."
+                f"MSE sur l'état caché X (vérité simulée), filtrage puis lissage pour chaque méthode, moyennées sur {n} "
+                f"simulation(s) (graines {seeds[0]} à {seeds[-1]}) ; chaque lisseur a sa propre passe avant. Sur un "
+                "modèle non linéaire, aucun lisseur n'est exact : EPKS linéarise, UPKS approche par points sigma, PPS "
+                "converge quand le nombre de particules croît. Un écart plus petit que l'écart-type entre graines n'est "
+                "pas significatif."
+                + (" Une seule simulation : le classement est indicatif, à confirmer avec n_seeds ≥ 5." if n == 1 else "")
             ),
             "hypotheses": HYPOTHESES,
             "source": "prg.classes.nonlinear_epks / nonlinear_upks / nonlinear_pps / nonlinear_uks (awesomepkf)",
@@ -372,13 +436,18 @@ def smooth_nonlinear(
             "note_articles": NOTE_NL_SMOOTHING,
             "logiciel": SOFTWARE,
         }
-        fg.attach(res, lambda: fg.timeseries("pkf_lissage_non_lineaire", f"Lisseurs non linéaires : {name}", [fg.Panel(
+        if dropped:
+            res["graines_ecartees"] = {str(k): f"simulation du modèle en échec numérique : {v}" for k, v in dropped.items()}
+        first_rows, smoothed, X = runs[0]
+        mse1 = {r["lisseur"]: r.get("mse_X_lisse") for r in first_rows}
+        fg.attach(res, lambda: fg.timeseries("pkf_lissage_non_lineaire", f"Lisseurs non linéaires : {name} (graine {seeds[0]})", [fg.Panel(
             [fg.Line(X[:, 0], "vrai x1", color="black", width=2.0, alpha=0.35)]
-            + [fg.Line(E[:, 0], f"{sm} (MSE lissée {next(r['mse_X_lisse'] for r in rows if r['lisseur'] == sm):.3g})",
-                       color=fg.PALETTE[i % len(fg.PALETTE)], style="-" if i == 0 else "--", width=1.0)
-               for i, (sm, E) in enumerate(smoothed.items())], ylabel="x1")], max_points=300),
-            "Première composante de l'état vrai et de son estimation lissée par chaque lisseur (MSE lissée dans la "
-            "légende) ; seuls les 300 premiers instants sont tracés ; un lisseur en échec n'est pas tracé.")
+            + [fg.Line(E[:, 0], f"{sm} (MSE lissée {mse1[sm]:.3g})", color=fg.PALETTE[i % len(fg.PALETTE)],
+                       style="-" if i == 0 else "--", width=1.0) for i, (sm, E) in enumerate(smoothed.items())],
+            ylabel="x1")], max_points=300),
+            "Première composante de l'état vrai et de son estimation lissée par chaque lisseur, pour la première "
+            "simulation seulement (MSE de cette simulation dans la légende) ; seuls les 300 premiers instants sont "
+            "tracés ; un lisseur en échec n'est pas tracé.")
         return finish(res, col)
 
 
