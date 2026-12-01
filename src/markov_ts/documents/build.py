@@ -176,6 +176,10 @@ def clean(md: str, labels: dict[str, str], cites: dict[str, int]) -> str:
         return f'{m.group(0)[:m.start(2) - m.start(0)]}{name} {labels.get(key, num)}**'
 
     md = re.sub(r'<div id="([^"]+)" class="[^"]*">\s*\*\*(\w+) ([\w.]+)\*\*', statement, md)
+    # Énoncé sans étiquette dans un document numéroté par section (II.1, 2.3…) : pandoc ne peut pas connaître
+    # son numéro ; mieux vaut aucun numéro qu'un faux.
+    if any(re.fullmatch(r"[A-Z0-9]+\.\d+", v) for v in labels.values()):
+        md = re.sub(r'(<div class="[^"]*">\s*\*\*\w+) \d+\*\*', r"\1**", md)
     md = re.sub(r"\$`([^`]*)`\$", r"$\1$", md)
     md = re.sub(r"``` math\n(.*?)\n```", lambda m: "$$\n" + m.group(1).strip() + "\n$$", md, flags=re.DOTALL)
     md = re.sub(r"!\[([^\]]*)\]\([^)]*\)", lambda m: f"*[Figure — {m.group(1)}]*" if m.group(1) else "", md)

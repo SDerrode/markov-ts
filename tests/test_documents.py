@@ -89,3 +89,13 @@ def test_no_corpus_means_no_tools(tmp_path, monkeypatch):
     monkeypatch.setenv("MARKOV_TS_CORPUS", str(tmp_path / "vide"))
     ok, reason = documents.available()
     assert not ok and "aucun corpus" in reason
+
+
+def test_statement_numbers_from_aux():
+    md = ('<div id="prop:a" class="proposition">\n**Proposition 1**. *énoncé*\n</div>\n'
+          '<div class="remark">\n**Remark 7**. texte\n</div>\n')
+    out = build.clean(md, {"prop:a": "III.2"}, {})
+    assert "**Proposition III.2**" in out  # numéro du document compilé
+    assert "**Remark**" in out and "Remark 7" not in out  # numéro inconnu : retiré plutôt que faux
+    plain = build.clean(md, {"prop:a": "2"}, {})
+    assert "**Remark 7**" in plain  # numérotation simple : celle de pandoc est conservée

@@ -25,19 +25,24 @@ INSTRUCTIONS = """\
   numériquement (champ « echec ») : rapporte-le tel quel.
 - Lisseurs linéaires (RTS, BF, MBF, MF, DWY, VAR) → pkf_smooth ; ils sont équivalents sur le modèle linéaire.
 - « Y a-t-il une rétroaction de la mesure sur l'état ? » → pkf_backaction_test (A_xx, A_yx et Q supposés connus).
-- Les articles de cette bibliothèque sont des prépublications ou en préparation : présente-les comme tels.
+- Les articles de cette bibliothèque sont soumis (non publiés) ou en préparation : présente-les comme tels.
 """
 
 CITATION = """\
 # Citer awesomePKF
 
-Article de référence (prépublication, soumis à IEEE TSP) :
+Article de référence (soumis à IEEE Transactions on Signal Processing, en cours d'évaluation ; prépublication HAL) :
 
     C. Fernandes, Z. Bouyahia, S. Derrode. Nonlinear extensions of the Gaussian pairwise Kalman filter, 2026.
     https://hal.science/hal-05645741
 
-En préparation : Smoothing, Learning, and Testing the Gaussian Pairwise Markov Model (lisseurs, EM partiel,
-test de rétroaction).
+Lisseurs linéaires (soumis à IEEE Signal Processing Letters, en cours d'évaluation) :
+
+    C. Fernandes, Z. Bouyahia, S. Derrode. Six Smoothers for Gaussian Pairwise Markov Chains, and How to
+    Choose One, 2026.
+
+En préparation : apprentissage et test de la rétroaction de la mesure (EM partiel, test du rapport de
+vraisemblance).
 
 Logiciel : awesomePKF, Zenodo, DOI concept 10.5281/zenodo.23081320 · https://pypi.org/project/awesomepkf/
 

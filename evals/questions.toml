@@ -234,3 +234,12 @@ tools_any = ["doc_read"]
 contains_any = ["équations normales", "normal equations", "système linéaire", "variationnel"]
 contains_all = ["élimination"]
 forbid = ["(publié|paru|accepté) (dans|à|en)"]
+
+[[question]]
+id = "QD3"
+categorie = "documents"
+question = "D'après l'article des auteurs sur les extensions non linéaires du filtre de Kalman couple, en quoi l'UPKF diffère-t-il de l'EPKF, et quel résultat de l'article le formalise ?"
+tools_any = ["doc_read"]
+contains_any = ["soumis", "submitted", "en cours d'évaluation", "non publié"]
+contains_all = ["(unscented|sigma)", "(linéaris|jacobien|Jacobian|Taylor)"]
+forbid = ["(publié|paru|accepté) (dans|à|en)", "published in"]

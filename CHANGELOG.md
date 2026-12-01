@@ -17,7 +17,7 @@ and the fixes found by the evaluation campaigns.
   `MARKOV_TS_FIGURES` = `fichier` (default), `image` (the PNG is also attached to the tool result) or `non`.
   A failed plot never fails the tool (`figure_erreur`). New agent rule: show the figure, and describe what it
   shows only if the image was received.
-- **Evaluation bench** (`evals/`): 27 questions asked to Claude with only this server connected
+- **Evaluation bench** (`evals/`): 28 questions asked to Claude with only this server connected
   (`claude -p`), graded by explicit rules (tools, numbers with tolerance, required and forbidden claims, figure
   shown). Reports `rapport.md`, `reponses.md`, `resultats.json`.
 - **Research documents** (optional, local): `doc_list`, `doc_search`, `doc_read` over a corpus of LaTeX
@@ -34,7 +34,8 @@ and the fixes found by the evaluation campaigns.
   and MCP server `markov-ts`, import package `markov_ts`, output variable `MARKOV_TS_OUTPUT`. The
   resource URIs keep the `markov://` scheme.
 - Paper references carry their real status: the awesomeTMC paper is submitted to IEEE TAC, the awesomePKF
-  nonlinear paper to IEEE TSP (HAL preprint); papers in preparation are labelled as such. Software (Zenodo) DOIs are in
+  nonlinear paper to IEEE TSP (HAL preprint), the six-smoothers letter to IEEE SPL; papers in preparation
+  are labelled as such. `pkf_smooth` now cites the six-smoothers letter. Software (Zenodo) DOIs are in
   a separate `logiciel` field, so that the agent no longer gives one as the article's DOI.
 - awesomeTMC outputs include the exact definition of the AB constraint.
 - `pmc_estimate` names the initial model and warns that the result depends on it.

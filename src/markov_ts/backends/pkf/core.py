@@ -19,9 +19,13 @@ PAPER_NL = (
     "C. Fernandes, Z. Bouyahia, S. Derrode. Nonlinear extensions of the Gaussian pairwise Kalman filter. "
     "Soumis à IEEE Transactions on Signal Processing (2026), en cours d'évaluation ; prépublication HAL hal-05645741"
 )
-PAPER_SLT = (
-    "C. Fernandes, Z. Bouyahia, S. Derrode. Smoothing, Learning, and Testing the Gaussian Pairwise Markov Model "
-    "(en préparation)."
+PAPER_SPL = (
+    "C. Fernandes, Z. Bouyahia, S. Derrode. Six Smoothers for Gaussian Pairwise Markov Chains, and How to Choose One. "
+    "Soumis à IEEE Signal Processing Letters (2026), en cours d'évaluation : non publié, pas de DOI d'article."
+)
+PAPER_BACKACTION = (
+    "C. Fernandes, Z. Bouyahia, S. Derrode. Article en préparation sur l'apprentissage et le test de la rétroaction "
+    "de la mesure (EM partiel, test du rapport de vraisemblance) : non publié."
 )
 SOFTWARE = "Logiciel awesomePKF (DOI du logiciel, pas d'un article) : 10.5281/zenodo.23081320"
 HYPOTHESES = (
@@ -270,7 +274,7 @@ def smooth(
             ),
             "hypotheses": HYPOTHESES,
             "source": "prg.classes.linear_pks.Linear_PKS",
-            "articles": [PAPER_SLT],
+            "articles": [PAPER_SPL],
             "logiciel": SOFTWARE,
         }
         fg.attach(res, lambda: fg.timeseries("pkf_lissage", f"Filtrage et lissage : {name}", [fg.Panel([
@@ -350,7 +354,7 @@ def backaction_test(
                 "asymptotiquement un χ² à dim_x·dim_y degrés de liberté."
             ),
             "source": "prg.learning.back_action_lrt (EM partiel + polissage BFGS)",
-            "articles": [PAPER_SLT],
+            "articles": [PAPER_BACKACTION],
             "logiciel": SOFTWARE,
         }
         return finish(res, col)
