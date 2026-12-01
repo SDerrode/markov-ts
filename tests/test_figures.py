@@ -54,6 +54,7 @@ OTHER_TOOLS = [
     ("pkf", "pkf_simulate", {"model": "model_x2_y2_pairwise", "N": 200}),
     ("pkf", "pkf_compare_filters", {"model": "model_x1_y1_LotkaVolterra_pairwise", "N": 200, "seed": 1, "filters": ["epkf", "upkf"]}),
     ("pkf", "pkf_smooth", {"model": "model_x1_y1_AQ_pairwise", "N": 200, "seed": 2}),
+    ("pkf", "pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 100, "seed": 2, "smoothers": ["epks", "upks"]}),
     ("pkf", "pkf_filter", {"linear": {"A": [[0.5, 0.1], [0.2, 0.3]], "Q": [[1, 0.3], [0.3, 1]], "dim_x": 1, "dim_y": 1},
                            "y": [0.1, None, 0.3, -0.2, 0.5, 0.4]}),
     ("pmc", "pmc_simulate", {"model": "sp2016_gice_k2", "N": 300}),

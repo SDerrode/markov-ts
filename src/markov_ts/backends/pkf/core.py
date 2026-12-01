@@ -44,6 +44,16 @@ NONLINEAR_FILTERS = {
     "pf": "Filtre particulaire classique (modèles non couples seulement)",
 }
 SMOOTHERS = ("RTS", "BF", "MBF", "MF", "DWY", "VAR")
+NONLINEAR_SMOOTHERS = {
+    "epks": "Extended Pairwise Kalman Smoother : EPKF puis passe arrière RTS sur la dynamique linéarisée",
+    "upks": "Unscented Pairwise Kalman Smoother : UPKF puis passe arrière RTS, covariances par points sigma",
+    "pps": "Pairwise Particle Smoother (FFBSm) : repondération arrière du nuage du PPF, coût O(N·n_p²)",
+    "uks": "Unscented Kalman Smoother classique (modèles non couples seulement)",
+}
+NOTE_NL_SMOOTHING = (
+    "Lisseurs non linéaires d'awesomePKF : décrits dans un rapport de travail des auteurs (C. Fernandes, Z. Bouyahia, "
+    "S. Derrode), non publié. Les filtres sur lesquels ils reposent sont ceux de l'article soumis à IEEE TSP."
+)
 
 
 # --------------------------------------------------------------------------- modèles
@@ -284,6 +294,91 @@ def smooth(
         ], ylabel="x1")], max_points=300), "Première composante de l'état vrai, de l'estimation filtrée et de l'estimation "
             f"lissée par le seul lisseur {methods[0]} (les autres ne sont pas tracés : leurs écarts à celui-ci sont dans "
             "« resultats ») ; seuls les 300 premiers instants sont tracés.")
+        return finish(res, col)
+
+
+def smooth_nonlinear(
+    model: str | None = None,
+    linear: dict[str, Any] | None = None,
+    N: int = 300,
+    seed: int = 0,
+    smoothers: list[str] | None = None,
+    sigma_set: str = "wan2000",
+    n_particles: int = 200,
+) -> dict[str, Any]:
+    if not 10 <= N <= 20_000:
+        raise ValueError("N doit être entre 10 et 20 000.")
+    with guarded(LOGGERS) as col:
+        from prg.classes.nonlinear_epks import NonLinear_EPKS
+        from prg.classes.nonlinear_pps import NonLinear_PPS
+        from prg.classes.nonlinear_uks import NonLinear_UKS
+        from prg.classes.nonlinear_upks import NonLinear_UPKS
+
+        p, kind, name = load_param(model, linear)
+        pairwise = bool(getattr(p, "pairwiseModel", kind == "lineaire"))
+        smoothers = smoothers or (["epks", "upks", "pps"] if pairwise else ["epks", "upks", "pps", "uks"])
+        for sm in smoothers:
+            if sm not in NONLINEAR_SMOOTHERS:
+                raise ValueError(f"Lisseur inconnu : {sm!r}. Choix : {', '.join(NONLINEAR_SMOOTHERS)}.")
+        if "uks" in smoothers and pairwise:
+            raise ValueError("Le lisseur UKS classique ne s'applique pas à un modèle couple : utiliser epks, upks ou pps.")
+        if "pps" in smoothers and N * n_particles**2 > 50_000_000:
+            raise ValueError("Lisseur particulaire trop coûteux (O(N·n_p²)) : réduire N ou n_particles "
+                             "(N × n_particles² ≤ 50 000 000).")
+        sim, X, _ = _simulate(p, kind, N, seed)
+        makers = {
+            "epks": lambda: NonLinear_EPKS(p, sKey=seed),
+            "upks": lambda: NonLinear_UPKS(p, sigmaSet=sigma_set, sKey=seed),
+            "pps": lambda: NonLinear_PPS(p, n_particles=n_particles, sKey=seed),
+            "uks": lambda: NonLinear_UKS(p, sigmaSet=sigma_set, sKey=seed),
+        }
+        rows, smoothed = [], {}
+        for sm in smoothers:
+            row: dict[str, Any] = {"lisseur": sm, "description": NONLINEAR_SMOOTHERS[sm]}
+            try:
+                t0 = time.perf_counter()
+                out = makers[sm]().process_N_data_smoother(None, data_generator=iter(sim))
+                row["temps_s"] = round(time.perf_counter() - t0, 3)
+                Ef = np.vstack([np.asarray(o[4]).ravel() for o in out])
+                Es = np.vstack([np.asarray(o[5]).ravel() for o in out])
+                mse_f, mse_s = float(np.mean((X - Ef) ** 2)), float(np.mean((X - Es) ** 2))
+                if not (np.isfinite(mse_f) and np.isfinite(mse_s)):
+                    raise FloatingPointError("estimations non finies")
+                row |= {"mse_X_filtre": mse_f, "mse_X_lisse": mse_s,
+                        "gain_du_lissage_pct": round(100 * (mse_f - mse_s) / mse_f, 2) if mse_f > 0 else None}
+                if mse_s > mse_f:
+                    row["alerte"] = (
+                        "Le lissage dégrade l'estimation. Pour un lisseur particulaire, un petit écart peut venir de la "
+                        "variabilité Monte-Carlo : augmenter n_particles ou changer de graine." if sm == "pps" else
+                        "Le lissage dégrade l'estimation : l'approximation (linéarisation ou points sigma) est inadaptée "
+                        "à ce modèle, ou le filtre a divergé.")
+                smoothed[sm] = Es
+            except Exception as exc:  # échec numérique propre à un lisseur : rapporté sans arrêter la comparaison
+                row["echec"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+            rows.append(row)
+        ok = [r for r in rows if "mse_X_lisse" in r]
+        res: dict[str, Any] = {
+            "modele": name, "type": kind, "couple": pairwise, "N": N, "graine": seed, "resultats": rows,
+            "meilleur_lisseur": min(ok, key=lambda r: r["mse_X_lisse"])["lisseur"] if ok else None,
+            "lecture": (
+                "MSE sur l'état caché X (vérité simulée), filtrage puis lissage pour chaque méthode (chaque lisseur a sa "
+                "propre passe avant). Sur un modèle non linéaire, aucun lisseur n'est exact : EPKS linéarise, UPKS "
+                "approche par points sigma, PPS converge quand le nombre de particules croît. Un résultat dépend de la "
+                "graine : répéter sur plusieurs graines pour conclure."
+            ),
+            "hypotheses": HYPOTHESES,
+            "source": "prg.classes.nonlinear_epks / nonlinear_upks / nonlinear_pps / nonlinear_uks (awesomepkf)",
+            "articles": [PAPER_NL],
+            "note_articles": NOTE_NL_SMOOTHING,
+            "logiciel": SOFTWARE,
+        }
+        fg.attach(res, lambda: fg.timeseries("pkf_lissage_non_lineaire", f"Lisseurs non linéaires : {name}", [fg.Panel(
+            [fg.Line(X[:, 0], "vrai x1", color="black", width=2.0, alpha=0.35)]
+            + [fg.Line(E[:, 0], f"{sm} (MSE lissée {next(r['mse_X_lisse'] for r in rows if r['lisseur'] == sm):.3g})",
+                       color=fg.PALETTE[i % len(fg.PALETTE)], style="-" if i == 0 else "--", width=1.0)
+               for i, (sm, E) in enumerate(smoothed.items())], ylabel="x1")], max_points=300),
+            "Première composante de l'état vrai et de son estimation lissée par chaque lisseur (MSE lissée dans la "
+            "légende) ; seuls les 300 premiers instants sont tracés ; un lisseur en échec n'est pas tracé.")
         return finish(res, col)
 
 

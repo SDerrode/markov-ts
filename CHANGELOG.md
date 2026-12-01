@@ -17,7 +17,7 @@ and the fixes found by the evaluation campaigns.
   `MARKOV_TS_FIGURES` = `fichier` (default), `image` (the PNG is also attached to the tool result) or `non`.
   A failed plot never fails the tool (`figure_erreur`). New agent rule: show the figure, and describe what it
   shows only if the image was received.
-- **Evaluation bench** (`evals/`): 28 questions asked to Claude with only this server connected
+- **Evaluation bench** (`evals/`): 29 questions asked to Claude with only this server connected
   (`claude -p`), graded by explicit rules (tools, numbers with tolerance, required and forbidden claims, figure
   shown). Reports `rapport.md`, `reponses.md`, `resultats.json`.
 - **Research documents** (optional, local): `doc_list`, `doc_search`, `doc_read` over a corpus of LaTeX
@@ -28,6 +28,10 @@ and the fixes found by the evaluation campaigns.
 - `markov://<library>/readme` resources for the four libraries; agent rule 7: explain notions from these
   resources and the tools' `hypotheses`, and tell an article DOI from a software (Zenodo) DOI.
 - `markov-ts --status` also reports the document corpus.
+- `pkf_smooth_nonlinear`: awesomePKF's nonlinear smoothers (EPKS, UPKS, particle smoother PPS; UKS on
+  non-pairwise models), with filtering and smoothing MSE, smoothing gain, run time and a figure. A smoother
+  that degrades the filtered estimate is flagged (`alerte`), a numerical failure reported (`echec`).
+- `evals/aggregate.py`: stability report over several campaigns.
 
 ### Changed
 - Project renamed from `markov-mcp` to **markov-ts** before any public release: distribution, command
@@ -39,6 +43,8 @@ and the fixes found by the evaluation campaigns.
   a separate `logiciel` field, so that the agent no longer gives one as the article's DOI.
 - awesomeTMC outputs include the exact definition of the AB constraint.
 - `pmc_estimate` names the initial model and warns that the result depends on it.
+- Agent rule 3: bibliographic questions start from `markov://ecosysteme` and the `citation` resources (the
+  agent used to search the documents for 12–15 turns), and the DOI is always given.
 - `matplotlib` is a dependency.
 
 ### Fixed

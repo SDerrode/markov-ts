@@ -170,8 +170,7 @@ contains_any = ["Pieczynski", "TPAMI", "2003"]
 id = "Q32"
 categorie = "bibliographie"
 question = "Qui a introduit les chaînes de Markov couples ? Donne la référence exacte."
-contains_all = ["Pieczynski"]
-contains_any = ["10\\.1109/TPAMI\\.2003\\.1195998", "TPAMI", "Pattern Analysis and Machine Intelligence"]
+contains_all = ["Pieczynski", "10\\.1109/TPAMI\\.2003\\.1195998"]
 
 [[question]]
 id = "HORS_CHAMP"
@@ -243,3 +242,12 @@ tools_any = ["doc_read"]
 contains_any = ["soumis", "submitted", "en cours d'évaluation", "non publié"]
 contains_all = ["(unscented|sigma)", "(linéaris|jacobien|Jacobian|Taylor)"]
 forbid = ["(publié|paru|accepté) (dans|à|en)", "published in"]
+
+[[question]]
+id = "Q40b"
+categorie = "lissage"
+question = "Sur le modèle couple non linéaire model_x1_y1_SinCoupling_pairwise d'awesomePKF, quel lisseur me recommandes-tu ? Compare-les sur 300 points."
+tools_all = ["pkf_smooth_nonlinear"]
+figure = true
+contains_any = ["UPKS", "PPS", "particulaire"]
+contains_all = ["EPKS"]

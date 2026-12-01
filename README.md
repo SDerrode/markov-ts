@@ -37,7 +37,7 @@ Each library is an optional *backend*. The server activates only the ones instal
 
 | Library | Model | Tools | Install |
 |---|---|---|---|
-| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), six smoothers, back-action test | 6 `pkf_*` | `markov-ts[pkf]` |
+| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), linear and nonlinear smoothers, back-action test | 7 `pkf_*` | `markov-ts[pkf]` |
 | [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-ts[pmc]` |
 | [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 5 `tmc_*` | `markov-ts[tmc]` (Python ≥ 3.14) |
 | [pmmforecast](https://doi.org/10.1109/MCSI60294.2023.00009) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | from sources, ≥ 0.25 (not public yet) |
@@ -52,6 +52,7 @@ Run `markov-ts --status` to see which backends are active.
 | `pkf_simulate` | Simulate `(X, Y)` from a library model or a custom linear model `{A, Q, dim_x, dim_y}` |
 | `pkf_compare_filters` | EPKF / UPKF / PPF (/ UKF / PF) on simulated data: MSE, RMSE, NEES, run time; numerical failures reported |
 | `pkf_smooth` | The six linear smoothers (RTS, BF, MBF, MF, DWY, VAR): smoothing gain and agreement between them |
+| `pkf_smooth_nonlinear` | Nonlinear smoothers EPKS, UPKS, particle smoother PPS (and UKS on non-pairwise models): filtering vs smoothing MSE, gain, time; a smoother that degrades the estimate is flagged |
 | `pkf_backaction_test` | Likelihood-ratio test of measurement back-action (`A_xy = 0`), partial EM |
 | `pkf_filter` | Filter a real 1-D observation series |
 

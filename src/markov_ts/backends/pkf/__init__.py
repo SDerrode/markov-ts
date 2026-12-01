@@ -24,6 +24,8 @@ INSTRUCTIONS = """\
   répète sur plusieurs graines avant d'affirmer qu'un filtre est meilleur. Un filtre peut échouer
   numériquement (champ « echec ») : rapporte-le tel quel.
 - Lisseurs linéaires (RTS, BF, MBF, MF, DWY, VAR) → pkf_smooth ; ils sont équivalents sur le modèle linéaire.
+- Lissage d'un modèle non linéaire → pkf_smooth_nonlinear (EPKS, UPKS, PPS ; UKS pour les modèles non couples).
+  Aucun n'est exact : signale les « alerte » (lissage qui dégrade) et les « echec » tels quels.
 - « Y a-t-il une rétroaction de la mesure sur l'état ? » → pkf_backaction_test (A_xx, A_yx et Q supposés connus).
 - Les articles de cette bibliothèque sont soumis (non publiés) ou en préparation : présente-les comme tels.
 """
@@ -114,6 +116,21 @@ def register(mcp: MCPServer) -> None:
         """Lissage hors ligne d'un modèle couple linéaire : MSE du filtre contre celle des lisseurs, gain du lissage et
         écart entre les variantes (équivalentes en théorie)."""
         return core.smooth(model, linear, N, seed, methods)
+
+    @mcp.tool(title="Lisseurs non linéaires")
+    @explain
+    def pkf_smooth_nonlinear(
+        model: ModelName = None, linear: Linear = None,
+        N: Annotated[int, Field(ge=10, le=20_000)] = 300, seed: int = 0,
+        smoothers: Annotated[list[str] | None, Field(description="Parmi epks, upks, pps, uks (uks : modèles non couples seulement). Par défaut, tous ceux qui s'appliquent.")] = None,
+        sigma_set: Annotated[str, Field(description="Jeu de points sigma (voir pkf_list_models).")] = "wan2000",
+        n_particles: Annotated[int, Field(ge=10, le=5000, description="Particules du lisseur PPS (coût en N × n_particles²).")] = 200,
+    ) -> dict[str, Any]:
+        """Lissage hors ligne d'un modèle couple non linéaire simulé : compare EPKS, UPKS, le lisseur particulaire
+        PPS (et UKS sur un modèle non couple) par la MSE du filtre et du lisseur, le gain du lissage et le temps.
+        Un lissage qui dégrade l'estimation est signalé, un échec numérique aussi."""
+        return core.smooth_nonlinear(model, linear, N, seed, smoothers, sigma_set, n_particles)
+
 
     @mcp.tool(title="Test de rétroaction de la mesure")
     @explain

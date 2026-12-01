@@ -80,3 +80,21 @@ def test_lisseur_sur_modele_non_lineaire_refuse():
 
 def test_citation_hal():
     assert "hal-05645741" in read_resource(mcp, "markov://awesomepkf/citation")
+
+
+def test_q40_lisseurs_non_lineaires():
+    r = call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 300, "seed": 2})
+    rows = {row["lisseur"]: row for row in r["resultats"]}
+    assert r["couple"] and set(rows) == {"epks", "upks", "pps"}  # UKS exclu d'office sur un modèle couple
+    assert rows["upks"]["gain_du_lissage_pct"] > 30 and rows["pps"]["gain_du_lissage_pct"] > 30
+    assert "alerte" in rows["epks"]  # la linéarisation dégrade le lissage sur ce modèle : c'est signalé
+    assert r["meilleur_lisseur"] in ("upks", "pps") and "non publié" in r["note_articles"]
+
+
+def test_lisseurs_non_lineaires_modele_classique_et_refus():
+    r = call("pkf_smooth_nonlinear", {"model": "model_x1_y1_Sinus_classic", "N": 150, "seed": 1, "smoothers": ["uks", "epks"]})
+    assert not r["couple"] and all("mse_X_lisse" in row for row in r["resultats"])
+    with pytest.raises(RuntimeError, match="UKS classique"):
+        call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "smoothers": ["uks"]})
+    with pytest.raises(RuntimeError, match="trop coûteux"):
+        call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 20_000, "n_particles": 500})
