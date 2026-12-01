@@ -210,5 +210,6 @@ The pairwise Markov chain model was introduced in: W. Pieczynski, *Pairwise Mark
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE), like pmmforecast, awesomepkf and awesometmc (awesomepmc is MIT). If you run a modified version of
+[AGPL-3.0-or-later](LICENSE). The four libraries it drives, pmmforecast, awesomepkf, awesomepmc (since 1.7.0) and
+awesometmc, are under the AGPL too. If you run a modified version of
 this server as a network service, you must offer its source code to its users.
