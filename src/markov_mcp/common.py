@@ -125,22 +125,27 @@ class Collector:
         return [n for n in raw if not (n in seen or seen.add(n))]
 
 
+MAX_NOTES = 10
+
+
 @contextlib.contextmanager
-def guarded() -> Iterator[Collector]:
+def guarded(loggers: Sequence[str] = ("pmmforecast",)) -> Iterator[Collector]:
     """Protège le canal stdio MCP et collecte les avertissements de la bibliothèque.
 
     - redirige stdout vers stderr (une écriture sur stdout corromprait le protocole) ;
-    - capture les ``warnings`` Python et les journaux WARNING de ``pmmforecast``.
+    - capture les ``warnings`` Python et les journaux WARNING des loggers ``loggers``.
     """
     handler = _ListHandler()
-    logger = logging.getLogger("pmmforecast")
-    logger.addHandler(handler)
+    targets = [logging.getLogger(name) for name in loggers]
+    for lg in targets:
+        lg.addHandler(handler)
     try:
         with warnings.catch_warnings(record=True) as caught, contextlib.redirect_stdout(sys.stderr):
             warnings.simplefilter("always")
             yield Collector(caught, handler)
     finally:
-        logger.removeHandler(handler)
+        for lg in targets:
+            lg.removeHandler(handler)
 
 
 _TUPLE_RE = re.compile(r"for tuple \(([^)]*)\)")
@@ -171,6 +176,8 @@ def finish(
             if m is None or any(_same_tuple(m.group(1), ref) for ref in models):
                 kept.append(n)
         notes = kept
+    if len(notes) > MAX_NOTES:
+        notes = notes[:MAX_NOTES] + [f"(… et {len(notes) - MAX_NOTES} autres avertissements du même calcul)"]
     if notes:
         result["avertissements_bibliotheque"] = notes
     return result

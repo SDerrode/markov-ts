@@ -1,0 +1,148 @@
+"""Backend awesomePKF : filtres et lisseurs de Kalman couples (pairwise), linéaires et non linéaires."""
+
+from __future__ import annotations
+
+import importlib.metadata as md
+from typing import TYPE_CHECKING, Annotated, Any
+
+from pydantic import Field
+
+from ...tooling import Column, explain
+
+if TYPE_CHECKING:
+    from mcp.server.mcpserver import MCPServer
+
+NAME = "awesomepkf"
+DISTRIBUTION = "awesomepkf"
+EXTRA = "pkf"
+SUMMARY = "Chaînes couples gaussiennes multivariées : PKF, EPKF, UPKF, PPF, six lisseurs, EM partiel, test de rétroaction"
+
+INSTRUCTIONS = """\
+[awesomePKF — outils pkf_*] Modèles couples Z=(X,Y) multivariés, linéaires (PKF exact) ou non linéaires
+(EPKF, UPKF, PPF : approximations).
+- Comparer des filtres non linéaires → pkf_compare_filters ; un seul tirage ne suffit pas pour conclure :
+  répète sur plusieurs graines avant d'affirmer qu'un filtre est meilleur. Un filtre peut échouer
+  numériquement (champ « echec ») : rapporte-le tel quel.
+- Lisseurs linéaires (RTS, BF, MBF, MF, DWY, VAR) → pkf_smooth ; ils sont équivalents sur le modèle linéaire.
+- « Y a-t-il une rétroaction de la mesure sur l'état ? » → pkf_backaction_test (A_xx, A_yx et Q supposés connus).
+- Les articles de cette bibliothèque sont des prépublications ou en préparation : présente-les comme tels.
+"""
+
+CITATION = """\
+# Citer awesomePKF
+
+Article de référence (prépublication, soumis à IEEE TSP) :
+
+    C. Fernandes, Z. Bouyahia, S. Derrode. Nonlinear extensions of the Gaussian pairwise Kalman filter, 2026.
+    https://hal.science/hal-05645741
+
+En préparation : Smoothing, Learning, and Testing the Gaussian Pairwise Markov Model (lisseurs, EM partiel,
+test de rétroaction).
+
+Logiciel : awesomePKF, Zenodo, DOI concept 10.5281/zenodo.23081320 · https://pypi.org/project/awesomepkf/
+
+Fondement : W. Pieczynski, Pairwise Markov chains, IEEE TPAMI 25(5), 2003, doi:10.1109/TPAMI.2003.1195998.
+"""
+
+ModelName = Annotated[str | None, Field(description="Nom d'un modèle de la bibliothèque (voir pkf_list_models).")]
+Linear = Annotated[
+    dict[str, Any] | None,
+    Field(description="Modèle linéaire couple personnalisé : {A: matrice dz×dz, Q: covariance du bruit dz×dz, dim_x, dim_y}, avec dz = dim_x + dim_y."),
+]
+Matrix = Annotated[list[list[float]], Field(description="Matrice (liste de lignes).")]
+
+
+def available() -> tuple[bool, str]:
+    try:
+        md.distribution(DISTRIBUTION)
+    except md.PackageNotFoundError:
+        return False, "awesomepkf n'est pas installé."
+    try:
+        from prg import Linear_PKF  # noqa: F401
+        from prg.classes.linear_pks import Linear_PKS  # noqa: F401
+    except ImportError as exc:
+        return False, (
+            f"awesomepkf est installé mais son paquet `prg` est inutilisable ({exc}). "
+            "Une ancienne version de pmmforecast (< 0.25), qui installe aussi un paquet `prg`, le masque peut-être."
+        )
+    return True, ""
+
+
+def register(mcp: MCPServer) -> None:
+    from . import core
+
+    @mcp.tool(title="Modèles PKF disponibles")
+    @explain
+    def pkf_list_models() -> dict[str, Any]:
+        """Liste les modèles couples linéaires et non linéaires de la bibliothèque, les filtres et les jeux de points sigma."""
+        return core.list_models()
+
+    @mcp.tool(title="Simuler un modèle couple")
+    @explain
+    def pkf_simulate(
+        model: ModelName = None, linear: Linear = None,
+        N: Annotated[int, Field(ge=2, le=200_000)] = 500, seed: int = 0,
+    ) -> dict[str, Any]:
+        """Simule (X_n, Y_n) d'un modèle couple. Écrit un CSV (colonnes x1.., y1..)."""
+        return core.simulate(model, linear, N, seed)
+
+    @mcp.tool(title="Comparer les filtres couples")
+    @explain
+    def pkf_compare_filters(
+        model: ModelName = None, linear: Linear = None,
+        N: Annotated[int, Field(ge=10, le=50_000)] = 500, seed: int = 0,
+        filters: Annotated[list[str] | None, Field(description="Parmi epkf, upkf, ppf, ukf, pf (modèles non linéaires). Ignoré pour un modèle linéaire (PKF).")] = None,
+        sigma_set: Annotated[str, Field(description="Jeu de points sigma pour UPKF/UKF : wan2000, cpkf, lerner2002, ito2000.")] = "wan2000",
+        n_particles: Annotated[int, Field(ge=10, le=10_000)] = 300,
+    ) -> dict[str, Any]:
+        """Simule le modèle puis compare les filtres : MSE et RMSE sur l'état caché, NEES (cohérence), temps de
+        calcul. Un échec numérique d'un filtre est rapporté sans interrompre la comparaison."""
+        return core.compare_filters(model, linear, N, seed, filters, sigma_set, n_particles)
+
+    @mcp.tool(title="Lisser (six lisseurs linéaires)")
+    @explain
+    def pkf_smooth(
+        model: ModelName = None, linear: Linear = None,
+        N: Annotated[int, Field(ge=10, le=50_000)] = 500, seed: int = 0,
+        methods: Annotated[list[str] | None, Field(description="Parmi RTS, BF, MBF, MF, DWY, VAR (tous par défaut).")] = None,
+    ) -> dict[str, Any]:
+        """Lissage hors ligne d'un modèle couple linéaire : MSE du filtre contre celle des lisseurs, gain du lissage et
+        écart entre les variantes (équivalentes en théorie)."""
+        return core.smooth(model, linear, N, seed, methods)
+
+    @mcp.tool(title="Test de rétroaction de la mesure")
+    @explain
+    def pkf_backaction_test(
+        A: Annotated[list[list[float]], Field(description="Matrice A (dz×dz) donnant A_xx et A_yx ; ses blocs A_xy et A_yy sont ignorés (appris).")],
+        Q: Matrix,
+        dim_x: int,
+        dim_y: int,
+        y: Annotated[list[float] | None, Field(description="Observations scalaires (dim_y = 1).")] = None,
+        y_path: Annotated[str | None, Field(description="CSV avec des colonnes y1..")] = None,
+        simulate_from_A: Annotated[list[list[float]] | None, Field(description="Pour un essai : matrice A vraie depuis laquelle simuler les données.")] = None,
+        N: Annotated[int, Field(ge=50, le=50_000)] = 1000,
+        seed: int = 0,
+        max_iter: Annotated[int, Field(ge=10, le=2000)] = 200,
+    ) -> dict[str, Any]:
+        """Test du rapport de vraisemblance H0 : A_xy = 0 (l'observation n'agit pas sur l'état suivant), contre un
+        modèle couple où A_xy est libre. A_yy (mémoire de l'observation) est appris dans les deux cas par EM partiel."""
+        return core.backaction_test(A, Q, dim_x, dim_y, y, y_path, simulate_from_A, N, seed, max_iter)
+
+    @mcp.tool(title="Filtrer des observations (PKF)")
+    @explain
+    def pkf_filter(
+        model: ModelName = None, linear: Linear = None,
+        y: Annotated[list[float | None] | None, Field(description="Observations scalaires (null = manquant).")] = None,
+        y_path: Annotated[str | None, Field(description="Fichier .csv/.npy de la série.")] = None,
+        y_column: Column = None,
+        filter: Annotated[str, Field(description="'auto' (pkf si linéaire, upkf sinon), pkf, epkf, upkf, ppf.")] = "auto",
+        sigma_set: str = "wan2000",
+        n_particles: Annotated[int, Field(ge=10, le=10_000)] = 300,
+    ) -> dict[str, Any]:
+        """Filtre une série d'observations réelles (dim_y = 1) avec un modèle couple : E[X_n | Y_1..n]. Écrit un CSV."""
+        return core.filter_observations(model, linear, y, y_path, y_column, filter, sigma_set, n_particles)
+
+    @mcp.resource("markov://awesomepkf/citation", title="Citer awesomePKF", mime_type="text/markdown")
+    def pkf_citation() -> str:
+        """Référence de l'article (HAL), travaux en préparation et DOI du logiciel."""
+        return CITATION

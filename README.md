@@ -35,16 +35,47 @@ connects a question to the right algorithm and follows a few rules:
 
 Each library is an optional *backend*. The server activates only the ones installed in its environment.
 
-| Library | Model | Status in markov-mcp |
-|---|---|---|
-| [pmmforecast](https://doi.org/10.1109/MCSI60294.2023.00009) | Gaussian pairwise Markov model, 1-D (PMM) | ✅ 11 tools — the library is not public yet (sources on request) |
-| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF) and smoothers | 🔜 planned |
-| [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 🔜 planned |
-| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains, exact fast filtering in switching systems | 🔜 planned |
+| Library | Model | Tools | Install |
+|---|---|---|---|
+| [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), six smoothers, back-action test | 6 `pkf_*` | `markov-mcp[pkf]` |
+| [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-mcp[pmc]` |
+| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 5 `tmc_*` | `markov-mcp[tmc]` (Python ≥ 3.14) |
+| [pmmforecast](https://doi.org/10.1109/MCSI60294.2023.00009) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | from sources, ≥ 0.25 (not public yet) |
 
 Run `markov-mcp --status` to see which backends are active.
 
-### pmmforecast tools
+### awesomepkf — pairwise Kalman filtering
+
+| Tool | What it does |
+|---|---|
+| `pkf_list_models` | Linear and nonlinear pairwise models, filters, sigma-point sets |
+| `pkf_simulate` | Simulate `(X, Y)` from a library model or a custom linear model `{A, Q, dim_x, dim_y}` |
+| `pkf_compare_filters` | EPKF / UPKF / PPF (/ UKF / PF) on simulated data: MSE, RMSE, NEES, run time; numerical failures reported |
+| `pkf_smooth` | The six linear smoothers (RTS, BF, MBF, MF, DWY, VAR): smoothing gain and agreement between them |
+| `pkf_backaction_test` | Likelihood-ratio test of measurement back-action (`A_xy = 0`), partial EM |
+| `pkf_filter` | Filter a real 1-D observation series |
+
+### awesomepmc — copula-based pairwise Markov chains
+
+| Tool | What it does |
+|---|---|
+| `pmc_list_models`, `pmc_get_model` | Bundled TOML models (HMC-IN … general PMC with copulas) |
+| `pmc_simulate` | Simulate classes and observations |
+| `pmc_classify` | Bayesian MPM classification, exact handling of missing values, error rate if labels are known |
+| `pmc_estimate` | Unsupervised ICE / SEM with automatic copula (and margin) selection; returns the fitted TOML |
+| `pmc_forecast` | h-step forecasts and future class probabilities |
+
+### awesometmc — triplet Markov chains / switching systems
+
+| Tool | What it does |
+|---|---|
+| `tmc_list_models` | Paper models M1–M3 and library presets |
+| `tmc_describe_model` | AB constraint (exact fast filter available?), exactness domains of IMM and GPB2 |
+| `tmc_simulate` | Simulate regimes, states and observations |
+| `tmc_compare_filters` | Exact filter vs GPB2, IMM, RBPF, single Kalman, oracle: MSE, regime error, time, gap to the exact filter |
+| `tmc_filter` | Filter real observations (exact filter when the model allows it) |
+
+### pmmforecast — 1-D Gaussian pairwise Markov model
 
 | Tool | What it does |
 |---|---|
@@ -60,27 +91,20 @@ Run `markov-mcp --status` to see which backends are active.
 | `pmm_theoretical_mse` | Exact closed-form MSE, excess MSE of a mismatched HMM filter |
 | `pmm_reproduce_table1` | Reproduces Table 1 of the CMCSI 2023 paper |
 
-The server also exposes **resources** (`markov://ecosysteme`, `markov://pmmforecast/{readme,notation,changelog,citation}`)
-and **prompts** (`choisir_modele`, `reproduire_article`).
+Every backend also exposes a `markov://<library>/citation` **resource**. The server exposes `markov://ecosysteme`
+and two **prompts** (`choisir_modele`, `reproduire_article`).
 
 ---
 
 ## Installation
 
 ```bash
-pip install markov-mcp            # the server (no backend yet)
+pip install "markov-mcp[all]"     # server + awesomepkf, awesomepmc, awesometmc (the latter on Python >= 3.14)
+pip install "markov-mcp[pmc]"     # or only the libraries you need
+markov-mcp --status
 ```
 
-Then install the libraries you want the agent to use. pmmforecast is not public yet (neither on PyPI nor on
-GitHub); if you have its sources:
-
-```bash
-pip install -e /path/to/pmmforecast
-markov-mcp --status               # pmmforecast  active
-```
-
-> ⚠️ `awesomepkf` and `pmmforecast` both ship a top-level package named `prg` and cannot share one environment
-> yet. This will be solved before the awesomepkf backend lands.
+pmmforecast (≥ 0.25) is not public yet. If you have its sources: `pip install -e /path/to/pmmforecast`.
 
 ## Use it with Claude
 
@@ -105,6 +129,9 @@ Generated files (CSV) go to `$MARKOV_MCP_OUTPUT` (default: `./markov_mcp_outputs
 - *Simulate 2,000 points of the paper's model, then tell me whether an HMM would be enough.*
 - *Here is a series with gaps: `data.csv`. Forecast the next 12 points with 95% intervals.*
 - *What should I cite for pairwise Markov chains? Give me the BibTeX.*
+- *Are IMM and GPB2 exact on model M1? Show me their gap to the exact filter.*
+- *Segment this series into 2 classes without labels, and tell me which copulas were selected.*
+- *Is there measurement back-action in this pairwise linear model?*
 
 ---
 
@@ -113,8 +140,8 @@ Generated files (CSV) go to `$MARKOV_MCP_OUTPUT` (default: `./markov_mcp_outputs
 ```bash
 git clone https://github.com/SDerrode/markov-mcp.git
 cd markov-mcp
-uv venv && uv pip install -e ".[dev]"
-uv pip install -e ../pmmforecast        # optional: enables the pmmforecast backend and its tests
+uv venv --python 3.14 && uv pip install -e ".[dev,all]"
+uv pip install -e ../pmmforecast        # optional (>= 0.25): enables the pmmforecast backend and its tests
 pytest                                   # fast tests; backend tests are skipped if the library is absent
 pytest -m slow                           # Monte-Carlo reproduction of the paper (~12 s)
 ruff check src tests
@@ -134,5 +161,5 @@ The pairwise Markov chain model was introduced in: W. Pieczynski, *Pairwise Mark
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE), like pmmforecast, awesomepkf and awesometmc. If you run a modified version of
+[AGPL-3.0-or-later](LICENSE), like pmmforecast, awesomepkf and awesometmc (awesomepmc is MIT). If you run a modified version of
 this server as a network service, you must offer its source code to its users.

@@ -36,7 +36,7 @@ def test_seuls_les_backends_disponibles_sont_actives():
 
     tools = anyio.run(run)
     for s in discover():
-        prefix = {"pmmforecast": "pmm_"}.get(s.name, s.name[:3] + "_")
+        prefix = {"pmmforecast": "pmm_", "awesomepkf": "pkf_", "awesomepmc": "pmc_", "awesometmc": "tmc_"}[s.name]
         assert any(t.startswith(prefix) for t in tools) == s.available, s
 
 

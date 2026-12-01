@@ -1,6 +1,6 @@
 """markov-mcp : serveur MCP exposant les bibliothèques Markov à un agent IA.
 
-Pilote : pmmforecast (chaînes de Markov couples gaussiennes 1D).
+Backends : pmmforecast, awesomepkf, awesomepmc, awesometmc (chaînes cachées, couples et triplets).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

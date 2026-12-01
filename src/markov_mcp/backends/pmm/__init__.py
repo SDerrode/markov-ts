@@ -1,6 +1,6 @@
 """Backend pmmforecast : chaînes de Markov couples gaussiennes 1D (PMM).
 
-Bibliothèque : pmmforecast (import ``prg``) — Escudier, Abdelkefi, Fernandes, Pieczynski, IEEE CMCSI 2023.
+Bibliothèque : pmmforecast ≥ 0.25 (import ``pmmforecast``) — Escudier, Abdelkefi, Fernandes, Pieczynski, IEEE CMCSI 2023.
 """
 
 from __future__ import annotations
@@ -64,19 +64,22 @@ def available() -> tuple[bool, str]:
     except md.PackageNotFoundError:
         return False, "pmmforecast n'est pas installé (pas encore publié sur PyPI : installer depuis les sources)."
     try:
-        from prg.analysis import TheoreticalMSE  # noqa: F401
-        from prg.inference import PMMFilter1D  # noqa: F401
-    except ImportError as exc:  # p. ex. le paquet `prg` d'awesomepkf masque celui de pmmforecast
-        return False, f"pmmforecast est installé mais son paquet `prg` est inutilisable ({exc}). Conflit avec awesomepkf ?"
+        from pmmforecast.analysis import TheoreticalMSE  # noqa: F401
+        from pmmforecast.inference import PMMFilter1D  # noqa: F401
+    except ImportError as exc:
+        return False, (
+            f"pmmforecast {md.version(DISTRIBUTION)} est installé mais inutilisable ({exc}). "
+            "Il faut pmmforecast ≥ 0.25, dont le paquet s'importe sous le nom `pmmforecast` (et non plus `prg`)."
+        )
     return True, ""
 
 
 def _repo_file(*parts: str) -> Path | None:
     """Fichier du dépôt pmmforecast, si celui-ci est installé depuis les sources (mode éditable)."""
     try:
-        import prg
+        import pmmforecast
 
-        p = Path(prg.__file__).resolve().parents[1].joinpath(*parts)
+        p = Path(pmmforecast.__file__).resolve().parents[1].joinpath(*parts)
         return p if p.exists() else None
     except Exception:
         return None

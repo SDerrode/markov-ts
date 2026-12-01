@@ -5,10 +5,11 @@
 #   smoke  — build sdist + wheel (wheel built from the sdist), twine check,
 #            install the wheel with no backend, check `markov-mcp --status`
 #            and that the server starts.
-#   test   — pytest on Python 3.11 and 3.14. Backend tests are skipped when
-#            their library is not installed: pmmforecast is not public yet,
-#            so its tests run locally only (see CONTRIBUTING.md). Backends
-#            whose library is on PyPI are installed through their extra.
+#   test   — pytest on Python 3.11 and 3.14, with the backends published on
+#            PyPI (extra `all`: awesomepkf, awesomepmc, and awesometmc on
+#            3.14 only). Backend tests are skipped when their library is not
+#            installed: pmmforecast is not public yet, so its tests run
+#            locally only (see CONTRIBUTING.md).
 # The publication workflow (PyPI / TestPyPI) is publish.yml — see RELEASING.md.
 # ----------------------------------------------------------------------------
 
@@ -88,10 +89,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - name: Install
+      - name: Install (with the backends published on PyPI)
         run: |
           pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,all]"
       - name: Backends detected
         run: markov-mcp --status
       - name: Tests

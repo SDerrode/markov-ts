@@ -1,0 +1,86 @@
+"""Backend awesomeTMC — questions types Q13, Q14 (exactitude des filtres dans les systèmes à sauts)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from conftest import call_tool, read_resource
+
+from markov_mcp.backends import tmc as tmc_backend
+
+_ok, _why = tmc_backend.available()
+pytestmark = pytest.mark.skipif(not _ok, reason=f"backend awesometmc indisponible : {_why}")
+
+from markov_mcp.server import mcp  # noqa: E402
+
+
+def call(name, args=None):
+    return call_tool(mcp, name, args)
+
+
+def _non_ab_model() -> dict:
+    """Modèle M1 dont on perturbe A : la contrainte AB n'est plus satisfaite."""
+    from awesometmc.experiments.models_paper import get_params
+
+    d = get_params("M1")
+    lst = lambda key: [np.asarray(m).tolist() for m in d[key]]  # noqa: E731
+    A = lst("A_list")
+    A[0][0][0] += 0.2
+    return {"K": d["K"], "q": d["q"], "s": d["s"], "P": np.asarray(d["P"]).tolist(), "A_list": A, "B_list": lst("B_list"),
+            "C_list": lst("C_list"), "D_list": lst("D_list"), "Sigma_U_list": lst("Sigma_U_list"),
+            "Delta_list": lst("Delta_list"), "Sigma_V_list": lst("Sigma_V_list")}
+
+
+def test_liste_des_modeles():
+    noms = {m["nom"] for m in call("tmc_list_models")["modeles"]}
+    assert {"M1", "M2", "M3", "model_gss_K2_q1_s1"} <= noms
+
+
+def test_q13_contrainte_AB_sur_les_modeles_de_l_article():
+    for m in ("M1", "M2", "M3"):
+        ex = call("tmc_describe_model", {"model": m})["exactitude"]
+        assert ex["contrainte_AB_satisfaite"] and ex["residu_AB_max"] < 1e-8
+
+
+def test_q13_modele_hors_AB_detecte_et_filtre_exact_refuse():
+    custom = _non_ab_model()
+    ex = call("tmc_describe_model", {"custom": custom})["exactitude"]
+    assert ex["contrainte_AB_satisfaite"] is False
+    with pytest.raises(RuntimeError, match="contrainte AB"):
+        call("tmc_compare_filters", {"custom": custom, "methods": ["exact"], "N": 100})
+
+
+def test_q14_gpb2_exact_imm_non_exact_sur_M1():
+    """Domaines d'exactitude (Lehmann & Derrode) : sur M1, GPB2 est exact, IMM ne l'est pas."""
+    ex = call("tmc_describe_model", {"model": "M1"})["exactitude"]
+    assert ex["GPB2_exact"] and not ex["IMM_exact"]
+    r = call("tmc_compare_filters", {"model": "M1", "N": 500, "methods": ["exact", "gpb2", "imm"]})
+    ecart = {row["filtre"]: row["ecart_max_au_filtre_exact"] for row in r["resultats"]}
+    assert ecart["exact"] == 0.0
+    assert ecart["gpb2"] < 1e-10      # exact à la précision machine
+    assert ecart["imm"] > 1e-6        # approché
+
+
+def test_oracle_est_une_borne_inferieure():
+    r = call("tmc_compare_filters", {"model": "model_gss_K2_q1_s1", "N": 2000, "methods": ["exact", "oracle"]})
+    mse = {row["filtre"]: row["mse_X"] for row in r["resultats"]}
+    assert mse["oracle"] < mse["exact"]
+
+
+def test_filtrage_de_donnees_et_simulation():
+    import pandas as pd
+
+    s = call("tmc_simulate", {"model": "M1", "N": 200, "seed": 3})
+    df = pd.read_csv(s["fichier"])
+    f = call("tmc_filter", {"model": "M1", "y_path": s["fichier"]})
+    assert f["exact"] is True and f["N"] == len(df)
+
+
+def test_modele_inconnu_message_explicite():
+    with pytest.raises(RuntimeError, match="Modèle inconnu"):
+        call("tmc_describe_model", {"model": "M9"})
+
+
+def test_citation_signale_les_travaux_non_publies():
+    txt = read_resource(mcp, "markov://awesometmc/citation")
+    assert "10.5281/zenodo.23081190" in txt and "préparation" in txt

@@ -26,11 +26,6 @@ PAPER_PMM = dict(a=0.9, b=-0.2, c=0.036, d=-0.38, e=-0.58)
 MODERATE = dict(a=0.5, b=0.3, c=0.1, d=0.4, e=0.2)
 
 
-@pytest.fixture(autouse=True)
-def _outputs(tmp_path, monkeypatch):
-    monkeypatch.setattr("markov_mcp.common.OUTPUT_DIR", tmp_path)
-
-
 def call(name: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
     async def run() -> Any:
         async with Client(mcp) as c:

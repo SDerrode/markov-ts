@@ -1,0 +1,82 @@
+"""Backend awesomePKF — questions types Q4, Q9, Q10, Q17 (filtres couples, lisseurs, rétroaction)."""
+
+from __future__ import annotations
+
+import pytest
+from conftest import call_tool, read_resource
+
+from markov_mcp.backends import pkf as pkf_backend
+
+_ok, _why = pkf_backend.available()
+pytestmark = pytest.mark.skipif(not _ok, reason=f"backend awesomepkf indisponible : {_why}")
+
+from markov_mcp.server import mcp  # noqa: E402
+
+Q = [[0.10, 0.05], [0.05, 0.10]]
+CLASSICAL = [[0.6, 0.0], [0.3, 0.0]]
+
+
+def call(name, args=None):
+    return call_tool(mcp, name, args)
+
+
+def test_liste_des_modeles():
+    r = call("pkf_list_models")
+    assert "model_x1_y1_AQ_pairwise" in r["lineaires"] and "model_x1_y1_LotkaVolterra_pairwise" in r["non_lineaires"]
+    assert "wan2000" in r["jeux_de_points_sigma"]
+
+
+def test_q9_comparaison_des_filtres_non_lineaires():
+    r = call("pkf_compare_filters", {"model": "model_x2_y2_pairwise", "N": 300, "seed": 1, "n_particles": 200})
+    rows = {row["filtre"]: row for row in r["resultats"]}
+    assert set(rows) == {"epkf", "upkf", "ppf"}
+    for row in rows.values():
+        assert "echec" in row or row["mse_X"] > 0
+
+
+def test_q9_echec_numerique_rapporte_sans_planter():
+    """Sur Lotka-Volterra, graine 1, l'UPKF échoue (sous-dépassement de exp) : c'est signalé, pas une erreur d'outil."""
+    r = call("pkf_compare_filters", {"model": "model_x1_y1_LotkaVolterra_pairwise", "N": 500, "seed": 1, "filters": ["epkf", "upkf"]})
+    rows = {row["filtre"]: row for row in r["resultats"]}
+    assert "mse_X" in rows["epkf"]
+    assert "echec" in rows["upkf"] or "mse_X" in rows["upkf"]
+
+
+def test_q10_q17_six_lisseurs_equivalents():
+    r = call("pkf_smooth", {"model": "model_x1_y1_AQ_pairwise", "N": 400, "seed": 2})
+    assert len(r["resultats"]) == 6
+    assert all(row["ecart_max_a_RTS"] < 1e-12 for row in r["resultats"])
+    assert r["gain_du_lissage_pct"] > 0
+
+
+def test_q4_retroaction_detectee():
+    r = call("pkf_backaction_test", {"A": CLASSICAL, "Q": Q, "dim_x": 1, "dim_y": 1,
+                                     "simulate_from_A": [[0.6, 0.4], [0.3, 0.4]], "N": 1500, "seed": 7})
+    assert r["p_valeur"] < 0.01 and r["ddl"] == 1
+    assert abs(r["A_xy_estime"][0][0] - 0.4) < 0.1
+
+
+def test_q4_pas_de_retroaction():
+    r = call("pkf_backaction_test", {"A": CLASSICAL, "Q": Q, "dim_x": 1, "dim_y": 1,
+                                     "simulate_from_A": [[0.6, 0.0], [0.3, 0.4]], "N": 1500, "seed": 7})
+    assert r["p_valeur"] > 0.05
+
+
+def test_modele_lineaire_personnalise_et_filtrage():
+    lin = {"A": [[0.6, 0.2], [0.3, 0.4]], "Q": Q, "dim_x": 1, "dim_y": 1}
+    r = call("pkf_filter", {"linear": lin, "y": [0.1, None, 0.3, -0.2, 0.5, 0.4]})
+    assert r["filtre"] == "pkf" and r["n_manquants"] == 1
+
+
+def test_modele_instable_refuse():
+    with pytest.raises(RuntimeError, match="stable"):
+        call("pkf_simulate", {"linear": {"A": [[1.1, 0.0], [0.0, 0.5]], "Q": Q, "dim_x": 1, "dim_y": 1}})
+
+
+def test_lisseur_sur_modele_non_lineaire_refuse():
+    with pytest.raises(RuntimeError, match="linéaire"):
+        call("pkf_smooth", {"model": "model_x1_y1_LotkaVolterra_pairwise"})
+
+
+def test_citation_hal():
+    assert "hal-05645741" in read_resource(mcp, "markov://awesomepkf/citation")

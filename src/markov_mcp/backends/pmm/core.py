@@ -12,8 +12,8 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from prg.analysis import TheoreticalMSE
-from prg.inference import (
+from pmmforecast.analysis import TheoreticalMSE
+from pmmforecast.inference import (
     PMMFilter1D,
     PMMPredictor1D,
     aic_bic,
@@ -31,8 +31,8 @@ from prg.inference import (
     pmm_goodness_of_fit,
     standardise,
 )
-from prg.models import REFERENCE_MODELS, ParamPMM, PMMSimulator1D
-from prg.utils.exceptions import ParamPMMError
+from pmmforecast.models import REFERENCE_MODELS, ParamPMM, PMMSimulator1D
+from pmmforecast.utils.exceptions import ParamPMMError
 from scipy import stats
 
 from ...common import finish, guarded, load_series, maybe_inline, save_table, standardize_nan, to_list
@@ -135,7 +135,7 @@ def reference_models() -> dict[str, Any]:
     out = []
     for m in REFERENCE_MODELS.values() if isinstance(REFERENCE_MODELS, dict) else REFERENCE_MODELS:
         out.append({"nom": m.name, "parametres": dict(zip(PARAM_NAMES, m.tuple, strict=True)), "justification": m.rationale})
-    return {"modeles": out, "source": "prg.models.reference_models"}
+    return {"modeles": out, "source": "pmmforecast.models.reference_models"}
 
 
 def check_model(a: float, b: float, c: float, d: float, e: float) -> dict[str, Any]:
@@ -146,7 +146,7 @@ def check_model(a: float, b: float, c: float, d: float, e: float) -> dict[str, A
         res["projection_hmm"] = None if h is None else dict(zip(PARAM_NAMES, (round(v, 6) for v in h.get_abcde()), strict=True))
         res["signification_parametres"] = PARAM_MEANING
         res["hypotheses"] = HYPOTHESES
-        res["source"] = "prg.models.ParamPMM"
+        res["source"] = "pmmforecast.models.ParamPMM"
         return finish(res, col, [p.get_abcde()])
 
 
@@ -171,7 +171,7 @@ def simulate(
             "y": maybe_inline(y),
             "covariances_empiriques": {k: round(v, 4) for k, v in emp.items()},
             "parametres_vrais": dict(zip(PARAM_NAMES, p.get_abcde(), strict=True)),
-            "source": "prg.models.PMMSimulator1D",
+            "source": "pmmforecast.models.PMMSimulator1D",
         }
         return finish(res, col, [p.get_abcde()])
 
@@ -199,7 +199,7 @@ def fit(
             _require_complete(yy, "y")
             if method == "moments":
                 p = estimate_pmm_from_moments(xx, yy)
-                res["source"] = "prg.inference.estimate_pmm_from_moments"
+                res["source"] = "pmmforecast.inference.estimate_pmm_from_moments"
             else:
                 p, opt = estimate_pmm_mle(xx, yy)
                 xs, ys = standardise(xx), standardise(yy)
@@ -216,7 +216,7 @@ def fit(
                     res["erreurs_standard"] = "Hessien singulier : modèle mal identifié sur ces données."
                 aic, bic = aic_bic(-nll, 5, xs.size)
                 res.update(log_vraisemblance=-nll, aic=aic, bic=bic, convergence=bool(opt.success))
-                res["source"] = "prg.inference.estimate_pmm_mle (+ compute_standard_errors)"
+                res["source"] = "pmmforecast.inference.estimate_pmm_mle (+ compute_standard_errors)"
         elif method == "mle_y_only":
             p, opt = estimate_pmm_mle_y_only(yy, n_restarts=n_restarts)
             ys, _, _ = standardize_nan(yy)
@@ -229,7 +229,7 @@ def fit(
                 "estimé n'est PAS interprétable en soi ; seules les prévisions de Y le sont."
             )
             res["consigne_suite"] = "Pour pmm_filter et pmm_forecast avec ces paramètres, passer params_from_y_only=true."
-            res["source"] = "prg.inference.estimate_pmm_mle_y_only (vraisemblance de Kalman)"
+            res["source"] = "pmmforecast.inference.estimate_pmm_mle_y_only (vraisemblance de Kalman)"
         else:
             raise ValueError("method doit valoir 'auto', 'moments', 'mle' ou 'mle_y_only'.")
         res["modele"] = _describe(p)
@@ -286,7 +286,7 @@ def lrt_hmm_vs_pmm(
             else f"H0 (HMM) non rejetée au niveau {alpha} : rien n'indique qu'il faille un PMM (ce n'est pas une preuve que le HMM est vrai)."
         )
         res["hypotheses"] = HYPOTHESES + " Test de Wilks : H0 = HMM (2 paramètres), H1 = PMM (5 paramètres), χ²(3)."
-        res["source"] = "prg.inference.likelihood_ratio_test_hmm_vs_pmm / bootstrap_lrt_p_value"
+        res["source"] = "pmmforecast.inference.likelihood_ratio_test_hmm_vs_pmm / bootstrap_lrt_p_value"
         res["article"] = PAPER
         return finish(res, col, [r.pmm_params.get_abcde(), r.hmm_params.get_abcde()])
 
@@ -323,7 +323,7 @@ def diagnostics(
                 "Ljung-Box faible → innovations autocorrélées (dynamique mal décrite). "
                 "Jarque-Bera faible → innovations non gaussiennes (envisager un modèle à copules : awesomePMC)."
             ),
-            "source": "prg.inference.pmm_goodness_of_fit",
+            "source": "pmmforecast.inference.pmm_goodness_of_fit",
         }
         return finish(res, col, [p.get_abcde()])
 
@@ -356,7 +356,7 @@ def normality_check(
                 "Une forte autocorrélation, ou une tendance, peut aussi exiger une stationnarisation "
                 "préalable (différenciation, désaisonnalisation)."
             ),
-            "source": "prg.inference.jarque_bera_test / ljung_box_test",
+            "source": "pmmforecast.inference.jarque_bera_test / ljung_box_test",
         }
         return finish(res, col)
 
@@ -400,7 +400,7 @@ def filter_series(
             },
             "log_vraisemblance": -st.nll,
             "echelle": f"X est en unités réduites (variance 1). Y est restitué à son échelle (moyenne {mu:.4g}, écart-type {sd:.4g}).",
-            "source": "prg.inference.PMMFilter1D.filter_state",
+            "source": "pmmforecast.inference.PMMFilter1D.filter_state",
         }
         return finish(res, col, [p.get_abcde()])
 
@@ -449,7 +449,7 @@ def forecast(
             "Intervalles gaussiens conditionnels aux paramètres : ils ignorent l'incertitude d'estimation. "
             "À long horizon, la prévision revient vers la moyenne de la série."
         )
-        res["source"] = "prg.inference.PMMFilter1D.forecast"
+        res["source"] = "pmmforecast.inference.PMMFilter1D.forecast"
         return finish(res, col, [p.get_abcde()])
 
 
@@ -492,7 +492,7 @@ def theoretical_mse(
                     "surcout_moyen_filtrage": float(diff[:s].mean()),
                 }
         res["path_fichier"] = save_table("pmm_mse_theorique", {"mse_X": th, "mse_Y": th_s[:, 1, 1]})
-        res["source"] = "prg.analysis.TheoreticalMSE (éq. 18–24 de l'article)"
+        res["source"] = "pmmforecast.analysis.TheoreticalMSE (éq. 18–24 de l'article)"
         res["article"] = PAPER
         return finish(res, col, [p.get_abcde()] + ([h.get_abcde()] if h is not None else []))
 
@@ -539,6 +539,6 @@ def reproduce_table1(n_exp: int = 1000, seed0: int = 0) -> dict[str, Any]:
             f"Le prédicteur PMM bien spécifié réduit la MSE de prédiction de {gain:.1f} % (forme fermée) "
             "par rapport au prédicteur HMM sur ce modèle."
         )
-        res["source"] = "prg.inference.PMMPredictor1D, prg.analysis.TheoreticalMSE ; test prg/tests/test_paper_reproduction.py"
+        res["source"] = "pmmforecast.inference.PMMPredictor1D, pmmforecast.analysis.TheoreticalMSE ; test pmmforecast/tests/test_paper_reproduction.py"
         res["article"] = PAPER
         return finish(res, col, [pmm.get_abcde(), hmm.get_abcde()])

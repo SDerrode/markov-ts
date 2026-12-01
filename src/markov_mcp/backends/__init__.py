@@ -14,7 +14,7 @@ import importlib
 from dataclasses import dataclass
 from types import ModuleType
 
-BACKEND_MODULES = ("pmm",)
+BACKEND_MODULES = ("pmm", "pkf", "pmc", "tmc")
 
 
 @dataclass(frozen=True)
