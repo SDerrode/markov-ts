@@ -23,7 +23,14 @@ INSTRUCTIONS = """\
 - Comparer des filtres non linéaires → pkf_compare_filters ; un seul tirage ne suffit pas pour conclure :
   répète sur plusieurs graines avant d'affirmer qu'un filtre est meilleur. Un filtre peut échouer
   numériquement (champ « echec ») : rapporte-le tel quel.
-- Lisseurs linéaires (RTS, BF, MBF, MF, DWY, VAR) → pkf_smooth ; ils sont équivalents sur le modèle linéaire.
+- Lisseurs linéaires (RTS, BF, MBF, MF, DWY, VAR) → pkf_smooth ; ils sont équivalents en arithmétique exacte, mais
+  pas numériquement dans les régimes difficiles (loi a priori large, bruit d'état évanescent, bruits très corrélés,
+  pôles proches du cercle unité) : voir la lettre SPL.
+- Reproduire la lettre SPL (six lisseurs contre une référence exacte) → pkf_reproduce_spl, un régime par appel
+  (D, S, C, U), PUIS lis la section « Accuracy against an exact reference » du manuscrit (doc_search puis doc_read,
+  voir « comparer_avec ») et compare valeur par valeur en citant les valeurs lues. N'affirme jamais que les valeurs
+  coïncident sans les avoir lues. Les erreurs d'arrondi dépendent de l'environnement (champ « lecture ») : distingue
+  un écart d'arrondi attendu d'une conclusion différente.
 - Lissage d'un modèle non linéaire → pkf_smooth_nonlinear (EPKS, UPKS, PPS ; UKS pour les modèles non couples).
   Aucun n'est exact : signale les « alerte » (lissage qui dégrade) et les « echec » tels quels.
 - « Y a-t-il une rétroaction de la mesure sur l'état ? » → pkf_backaction_test (A_xx, A_yx et Q supposés connus).
@@ -118,6 +125,20 @@ def register(mcp: MCPServer) -> None:
         """Lissage hors ligne d'un modèle couple linéaire : MSE du filtre contre celle des lisseurs, gain du lissage et
         écart entre les variantes (équivalentes en théorie)."""
         return core.smooth(model, linear, N, seed, methods)
+
+    @mcp.tool(title="Reproduire la lettre SPL (six lisseurs)")
+    @explain
+    def pkf_reproduce_spl(
+        regime: Annotated[str, Field(description="'D' (loi a priori large), 'S' (bruit d'état évanescent), 'C' (bruits très corrélés) ou 'U' (pôles proches du cercle unité).")] = "D",
+        points: Annotated[str, Field(description="'texte' (valeurs commentées dans la lettre, ≈ 30 s par valeur) ou 'balayage' (les 6 valeurs du régime ; avec n_seeds=1).")] = "texte",
+        valeurs: Annotated[list[float] | None, Field(description="Valeurs précises du paramètre, prises dans la grille de la lettre (remplace « points »).")] = None,
+        n_seeds: Annotated[int, Field(ge=1, le=3, description="Enregistrements par modèle (3 dans la lettre ; seules les erreurs sur la moyenne en dépendent).")] = 3,
+        n_modeles: Annotated[int, Field(ge=1, le=20, description="Modèles par générateur et par q (20 dans la lettre, soit 80 modèles).")] = 20,
+    ) -> dict[str, Any]:
+        """Reproduit l'expérience de la lettre soumise à IEEE SPL (six lisseurs pour chaînes couples gaussiennes) :
+        RTS, BF, MBF, 2F, DWY et VAR comparés à une référence exacte à 60 chiffres sur 80 modèles aléatoires, dans un
+        régime de stress ; abandons, covariances indéfinies, erreurs de covariance et de moyenne, figure."""
+        return core.reproduce_spl(regime, points, valeurs, n_seeds, n_modeles)
 
     @mcp.tool(title="Lisseurs non linéaires")
     @explain

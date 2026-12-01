@@ -17,7 +17,7 @@ and the fixes found by the evaluation campaigns.
   `MARKOV_TS_FIGURES` = `fichier` (default), `image` (the PNG is also attached to the tool result) or `non`.
   A failed plot never fails the tool (`figure_erreur`). New agent rule: show the figure, and describe what it
   shows only if the image was received.
-- **Evaluation bench** (`evals/`): 29 questions asked to Claude with only this server connected
+- **Evaluation bench** (`evals/`): 31 questions asked to Claude with only this server connected
   (`claude -p`), graded by explicit rules (tools, numbers with tolerance, required and forbidden claims, figure
   shown). Reports `rapport.md`, `reponses.md`, `resultats.json`.
 - **Research documents** (optional, local): `doc_list`, `doc_search`, `doc_read` over a corpus of LaTeX
@@ -37,6 +37,14 @@ and the fixes found by the evaluation campaigns.
   without autoregression approximations, 100Δ and its regression / weight / interaction decomposition, figure;
   the 18 quadratures run in parallel (≈ 15 s). The manuscript's values are not stored in the package: the agent
   compares with the manuscript through the local document corpus. Section V-D (river data) is not covered.
+- `pkf_reproduce_spl`: reproduces the experiment of the awesomePKF letter submitted to IEEE SPL (six smoothers
+  against an exact reference): a faithful rewrite of the authors' experiment script restricted to the random
+  model families (same generators, seeds and metrics; 60-digit lifted reference solved with mpmath), one stress
+  regime per call, run in parallel processes. Raw covariances are captured before the library's in-place
+  regularisation. Like `tmc_reproduce_tac`, it stores no manuscript value and asks the agent to compare through
+  the corpus; it states that round-off-level errors depend on numpy / BLAS (in this environment the counts match
+  the letter to within one model, the maxima within a factor of about 2). Classical models, condition numbers and
+  the Joseph-form variant are not covered.
 - `n_seeds` (default 5) on `pkf_compare_filters`, `pkf_smooth_nonlinear` and `tmc_compare_filters`: results
   averaged over several simulations, with the spread between seeds, the per-seed values and the number of
   seeds where each method wins (not counted for the oracle, nor when the exact TMC filter is present). Seeds

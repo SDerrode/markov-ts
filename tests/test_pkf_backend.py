@@ -101,3 +101,47 @@ def test_lisseurs_non_lineaires_modele_classique_et_refus():
         call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "smoothers": ["uks"]})
     with pytest.raises(RuntimeError, match="trop coûteux"):
         call("pkf_smooth_nonlinear", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 20_000, "n_particles": 500})
+
+
+# --------------------------------------------------------------------------- lettre SPL
+
+def test_spl_un_modele_regime_d():
+    """Un modèle G1 sous une loi a priori très large : RTS et VAR restent précis, BF perd sa covariance (indéfinie)."""
+    from markov_ts.backends.pkf import spl
+
+    r = spl.run_case(("D", 1, 1e10, "G1", 0, 1))["lisseurs"]
+    assert all(r[n]["abandon"] is None for n in spl.NAMES)
+    assert r["RTS"]["erreur_cov"] < 1e-6 and not r["RTS"]["indefinie"]
+    assert r["VAR"]["erreur_cov"] < 1e-12 and r["VAR"]["erreur_moyenne"] < 1e-12
+    assert r["BF"]["indefinie"] and r["BF"]["erreur_cov"] > 1e-3
+    assert r["2F"]["erreur_cov"] > 1e-2
+
+
+def test_spl_outil_reduit():
+    r = call("pkf_reproduce_spl", {"regime": "U", "n_modeles": 1, "n_seeds": 1})
+    (point,) = r["resultats"]
+    assert point["1-rho"] == 1e-4 and [x["lisseur"] for x in point["lisseurs"]] == ["RTS", "BF", "MBF", "2F", "DWY", "VAR"]
+    assert all(x["modeles"] == 4 for x in point["lisseurs"])
+    assert "doc_read" in r["comparer_avec"] and "Classical models" in r["non_couvert"]
+    assert r["figure"].endswith("spl_regime_U.png")
+
+
+def test_spl_arguments_invalides():
+    with pytest.raises(RuntimeError, match="regime"):
+        call("pkf_reproduce_spl", {"regime": "Z"})
+    with pytest.raises(RuntimeError, match="grille"):
+        call("pkf_reproduce_spl", {"regime": "D", "valeurs": [3.0]})
+    with pytest.raises(RuntimeError, match="trop long"):
+        call("pkf_reproduce_spl", {"regime": "D", "points": "balayage", "n_seeds": 3})
+
+
+@pytest.mark.slow
+def test_spl_regime_d_complet():
+    """Régime D à s = 1e10, 80 modèles : comptes de la lettre (BF/MBF indéfinies sur 60/51, 2F/DWY abandonnent sur
+    29/32) à un ou deux modèles près, l'arrondi dépendant de l'environnement numérique."""
+    r = call("pkf_reproduce_spl", {"regime": "D", "n_seeds": 1})
+    rows = {x["lisseur"]: x for x in r["resultats"][0]["lisseurs"]}
+    assert rows["RTS"]["abandons"] == 0 and rows["RTS"]["covariance_indefinie"] == 0
+    assert 57 <= rows["BF"]["covariance_indefinie"] <= 63 and 48 <= rows["MBF"]["covariance_indefinie"] <= 54
+    assert 27 <= rows["2F"]["abandons"] <= 31 and 30 <= rows["DWY"]["abandons"] <= 34
+    assert rows["VAR"]["abandons"] == 0 and rows["VAR"]["erreur_cov_max"] < 1e-8

@@ -53,7 +53,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # One extra per Markov library (backend). pmmforecast is not on PyPI yet: install it (>= 0.25) from its sources.
-pkf = ["awesomepkf>=2.17"]
+pkf = ["awesomepkf>=2.17", "mpmath>=1.3"]   # mpmath: exact reference of pkf_reproduce_spl
 pmc = ["awesomepmc>=1.6.1"]
 tmc = ["awesometmc>=3.4; python_version >= '3.14'"]   # awesometmc requires Python >= 3.14
 all = ["markov-ts[pkf,pmc,tmc]"]

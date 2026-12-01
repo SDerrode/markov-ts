@@ -572,3 +572,165 @@ def filter_observations(
                      ylabel="X estimé"),
         ]), "Observations et estimation filtrée des composantes de l'état caché (quatre au plus).")
         return finish(res, col)
+
+
+# --------------------------------------------------------------------------- reproduction de la lettre SPL
+
+# valeurs des paramètres commentées dans le texte de la lettre (les plus extrêmes, plus 1 − c = 1e-8)
+SPL_TEXTE = {"D": [1e10], "S": [1e-10], "C": [1e-8, 1e-10], "U": [1e-4]}
+
+
+def _spl_seconds(n_cases: int, n_seeds: int, workers: int) -> float:
+    return n_cases * (0.75 + 0.55 * n_seeds) / workers
+
+
+def _spl_figure(regime: str, values: list[float], tables: dict[float, list[dict[str, Any]]]) -> str:
+    from . import spl
+
+    fig, axes = fg._figure(1, 2, height=3.4, width=11.0)
+    a0, a1 = axes[0]
+    names = list(spl.NAMES)
+    if len(values) == 1:
+        rows = tables[values[0]]
+        x = np.arange(len(names))
+        med = [r["erreur_cov_mediane"] or np.nan for r in rows]
+        mx = [r["erreur_cov_max"] or np.nan for r in rows]
+        a0.bar(x - 0.2, med, 0.4, color=fg.PALETTE[0], label="médiane")
+        a0.bar(x + 0.2, mx, 0.4, color=fg.PALETTE[1], label="maximum")
+        a0.set_xticks(x, names)
+        ab = [r["abandons"] for r in rows]
+        ind = [r["covariance_indefinie"] for r in rows]
+        a1.bar(x - 0.2, ab, 0.4, color=fg.PALETTE[5], label="abandons")
+        a1.bar(x + 0.2, ind, 0.4, color=fg.PALETTE[3], label="covariance indéfinie")
+        a1.set_xticks(x, names)
+        sub = f"{spl.REGIMES[regime]['parametre']} = {values[0]:g}"
+    else:
+        lx = np.log10(values)
+        for i, n in enumerate(names):
+            med = [tables[v][i]["erreur_cov_mediane"] or np.nan for v in values]
+            a0.plot(lx, med, "o-", color=fg.PALETTE[i], label=n)
+            a1.plot(lx, [tables[v][i]["abandons"] + tables[v][i]["covariance_indefinie"] for v in values], "o-",
+                    color=fg.PALETTE[i], label=n)
+        for ax in (a0, a1):
+            ax.set_xlabel(f"log10({spl.REGIMES[regime]['parametre']})")
+        sub = f"{spl.REGIMES[regime]['parametre']} = " + ", ".join(f"{v:g}" for v in values)
+    a0.set_yscale("log")
+    a0.set_ylabel("erreur relative de covariance")
+    a0.set_title("Erreur de covariance (modèles qui ont tourné)" + (" — médiane" if len(values) > 1 else ""), fontsize=10, loc="left")
+    a1.set_ylabel(f"nombre de modèles (sur {tables[values[0]][0]['modeles']})")
+    a1.set_title("Abandons" + (" + covariances indéfinies" if len(values) > 1 else " et covariances indéfinies"),
+                 fontsize=10, loc="left")
+    for ax in (a0, a1):
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=8)
+    fig.suptitle(f"Lettre SPL, régime {regime} ({spl.REGIMES[regime]['nom']}), {sub}", fontsize=11)
+    return fg._save(fig, f"spl_regime_{regime}")
+
+
+def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float] | None = None,
+                  n_seeds: int = 3, n_modeles: int = 20) -> dict[str, Any]:
+    """Section « Accuracy against an exact reference » de la lettre SPL : six lisseurs contre une référence exacte."""
+    import importlib.metadata as md
+    import os
+
+    from . import spl
+
+    regime = regime.upper()
+    if regime not in spl.REGIMES:
+        raise ValueError(f"regime doit valoir {', '.join(spl.REGIMES)}.")
+    if points not in ("texte", "balayage"):
+        raise ValueError("points doit valoir 'texte' (valeurs commentées dans la lettre) ou 'balayage' (toute la grille).")
+    if not 1 <= n_seeds <= 3:
+        raise ValueError("n_seeds doit être entre 1 et 3 (3 dans la lettre).")
+    if not 1 <= n_modeles <= spl.N_MODELS:
+        raise ValueError(f"n_modeles (par générateur et par q) doit être entre 1 et {spl.N_MODELS}.")
+    grid = spl.REGIMES[regime]["valeurs"]
+    if valeurs:
+        bad = [v for v in valeurs if v not in grid]
+        if bad:
+            raise ValueError(f"Valeurs hors de la grille de la lettre pour le régime {regime} : {bad}. Grille : {grid}.")
+        values = sorted(set(valeurs), key=grid.index)
+    else:
+        values = list(SPL_TEXTE[regime]) if points == "texte" else list(grid)
+    workers = max(1, min(10, (os.cpu_count() or 2) - 1))
+    n_cases = len(values) * 4 * n_modeles
+    est = _spl_seconds(n_cases, n_seeds, workers)
+    if est > 90:
+        raise ValueError(
+            f"Calcul estimé à {est:.0f} s ({n_cases} cas, {n_seeds} graine(s), {workers} processus) : trop long pour un "
+            "appel. Réduire n_seeds (1 suffit pour les abandons, les covariances indéfinies et les erreurs de covariance, "
+            "qui ne dépendent pas des données), le nombre de valeurs, ou n_modeles."
+        )
+    with guarded(LOGGERS) as col:
+        t0 = time.perf_counter()
+        tasks = [t for v in values for t in spl.tasks(regime, v, n_modeles, n_seeds)]
+        cases = spl.run_all(tasks, workers)
+        dt = time.perf_counter() - t0
+        tables = {v: spl.summarize([c for c in cases if c["valeur"] == v]) for v in values}
+
+        def _r(x):
+            return None if x is None else float(f"{x:.2g}")
+
+        resultats = [
+            {spl.REGIMES[regime]["parametre"]: v,
+             "lisseurs": [{k: (_r(x) if k.startswith("erreur") else x) for k, x in row.items()} for row in tables[v]]}
+            for v in values
+        ]
+        versions = {}
+        for dist in ("awesomepkf", "numpy", "scipy", "mpmath"):
+            try:
+                versions[dist] = md.version(dist)
+            except md.PackageNotFoundError:
+                versions[dist] = None
+        res: dict[str, Any] = {
+            "experience": (
+                "Lettre SPL, section « Accuracy against an exact reference » (Fig. 2, Table I) : six lisseurs linéaires "
+                f"d'awesomePKF contre une référence exacte à {spl.DPS} chiffres, sur {4 * n_modeles} modèles couples "
+                f"aléatoires stables (générateurs G1 et G2, (p, q) = (2, 1) et (2, 2), {n_modeles} modèles chacun), "
+                f"{n_seeds} enregistrement(s) de longueur N = {spl.N} par modèle."
+            ),
+            "regime": {"code": regime, **spl.REGIMES[regime]},
+            "resultats": resultats,
+            "definitions": {
+                "erreur_cov": "max_n ||P_n − P_n^ref||₂ / ||P_n^ref||₂ sur la covariance brute (avant toute régularisation "
+                              "par la bibliothèque) ; maximum sur les graines",
+                "erreur_moyenne": "max_n ||x̂_n − x_n^ref||₂ / max_n ||x_n^ref||₂ ; maximum sur les graines",
+                "abandons": "modèles sur lesquels le lisseur lève une exception (au moins une graine)",
+                "covariance_indefinie": "modèles (parmi ceux qui ont tourné) où une covariance lissée brute a une valeur "
+                                        "propre négative",
+                "mediane, max": "sur les modèles qui ont tourné (les abandons sont exclus)",
+                "lisseurs": "RTS ; BF = Bryson-Frazier ; MBF = BF modifié ; 2F = deux filtres (Mayne-Fraser, chaîne "
+                            "arrière des moments a priori) ; DWY = Desai-Weinert-Yusypchuk ; VAR = variationnel (système relevé)",
+            },
+            "environnement": versions,
+            "lecture": (
+                "En arithmétique exacte, les six lisseurs donnent la même loi : ils ne diffèrent que par l'arrondi. Les "
+                "erreurs proches de 1e-16 sont donc la précision machine ; une erreur de covariance d'ordre 1, un abandon "
+                "ou une covariance indéfinie sont des échecs numériques. Les erreurs dues à l'arrondi dans des problèmes "
+                "mal conditionnés dépendent de numpy, de la bibliothèque BLAS et de la version d'awesomePKF : un écart d'un "
+                "facteur 2 à 3 sur un maximum, ou d'un ou deux modèles sur un comptage, par rapport au manuscrit est "
+                "attendu ; les conclusions (qui échoue, où, et dans quel ordre de grandeur) doivent coïncider."
+            ),
+            "comparer_avec": (
+                "Étape suivante obligatoire avant de conclure : lire la section « Accuracy against an exact reference » "
+                "de la lettre (doc_search('accuracy exact reference broad prior') dans le document spl-six-lisseurs, puis "
+                "doc_read) et comparer chaque valeur citée pour ce régime (comptes d'abandons et de covariances "
+                "indéfinies, médianes et maxima) à la valeur calculée ici. Sans accès au manuscrit, dire que la "
+                "comparaison n'a pas été faite."
+            ),
+            "non_couvert": (
+                "Modèles classiques y = Hx + v (paragraphe « Classical models »), nombres de conditionnement des matrices "
+                "inversées, variante de Joseph du lisseur 2F et diagnostics du modèle de base : non reproduits par cet outil."
+            ),
+            "temps_s": round(dt, 1),
+            "source": "markov_ts.backends.pkf.spl (réécriture fidèle du script de l'expérience des auteurs, "
+                      "conditioning_exact.py, restreinte aux familles aléatoires)",
+            "articles": [PAPER_SPL],
+            "logiciel": SOFTWARE,
+        }
+        fg.attach(res, lambda: _spl_figure(regime, values, tables),
+                  "À gauche : erreur relative de covariance (échelle logarithmique) de chaque lisseur, médiane et maximum "
+                  "sur les modèles qui ont tourné" + (" ; médiane en fonction du paramètre du régime" if len(values) > 1 else "")
+                  + ". À droite : nombre de modèles où le lisseur abandonne ou rend une covariance indéfinie"
+                  + (" (somme des deux en fonction du paramètre)" if len(values) > 1 else "") + ".")
+        return finish(res, col)
