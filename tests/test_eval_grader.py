@@ -91,3 +91,9 @@ def test_figure_exigee(tmp_path):
     avec = grade(Q["Q25"], transcript(tmp_path, answer + "\n\n![Table 1 reproduite](/x/pmm_table1.png)", tools))
     assert not sans["reussi"] and any("figure" in e for e in sans["echecs"])
     assert avec["reussi"]
+
+
+def test_signe_moins_typographique(tmp_path):
+    from grade import _numbers
+
+    assert _numbers("100Δ de −5.65 à −13,82") == [100.0, -5.65, -13.82]

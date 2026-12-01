@@ -158,7 +158,7 @@ def read_labels(aux: Path) -> dict[str, str]:
 
 
 def pandoc(tex: str) -> str:
-    r = subprocess.run(["pandoc", "-f", "latex", "-t", "gfm", "--wrap=none"], input=tex, capture_output=True,
+    r = subprocess.run(["pandoc", "-f", "latex", "-t", "gfm", "--wrap=none", "--mathjax"], input=tex, capture_output=True,
                        text=True, check=True)
     return r.stdout
 

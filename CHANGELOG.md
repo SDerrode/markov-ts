@@ -32,6 +32,11 @@ and the fixes found by the evaluation campaigns.
   non-pairwise models), with filtering and smoothing MSE, smoothing gain, run time and a figure. A smoother
   that degrades the filtered estimate is flagged (`alerte`), a numerical failure reported (`echec`).
 - `evals/aggregate.py`: stability report over several campaigns.
+- `tmc_reproduce_tac`: reproduces Sections V-A to V-C (Fig. 4) of the awesomeTMC paper submitted to IEEE TAC
+  (`awesometmc.experiments.tac_stationary`): exact mean square errors of the CGOMSM1, CGOMSM2 and CGOMSM1
+  without autoregression approximations, 100Δ and its regression / weight / interaction decomposition, figure;
+  the 18 quadratures run in parallel (≈ 15 s). The manuscript's values are not stored in the package: the agent
+  compares with the manuscript through the local document corpus. Section V-D (river data) is not covered.
 - `n_seeds` (default 5) on `pkf_compare_filters`, `pkf_smooth_nonlinear` and `tmc_compare_filters`: results
   averaged over several simulations, with the spread between seeds, the per-seed values and the number of
   seeds where each method wins (not counted for the oracle, nor when the exact TMC filter is present). Seeds
@@ -48,6 +53,7 @@ and the fixes found by the evaluation campaigns.
   a separate `logiciel` field, so that the agent no longer gives one as the article's DOI.
 - awesomeTMC outputs include the exact definition of the AB constraint.
 - `pmc_estimate` names the initial model and warns that the result depends on it.
+- Document corpus: formulas in figure captions are kept as LaTeX instead of MathML.
 - Agent rule 3: bibliographic questions start from `markov://ecosysteme` and the `citation` resources (the
   agent used to search the documents for 12–15 turns), and the DOI is always given.
 - `matplotlib` is a dependency.

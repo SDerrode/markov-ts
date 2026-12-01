@@ -96,3 +96,29 @@ def test_comparaison_sur_plusieurs_graines():
     r2 = call("tmc_compare_filters", {"model": "M1", "N": 200, "methods": ["imm", "kalman", "oracle"], "n_seeds": 3})
     rows2 = {row["filtre"]: row for row in r2["resultats"]}
     assert "meilleur_sur_graines" in rows2["imm"] and "meilleur_sur_graines" not in rows2["oracle"]
+
+
+def test_q26_reproduction_tac_famille_n():
+    r = call("tmc_reproduce_tac", {"famille": "N", "points": "extremites"})
+    rows = {row["valeur"]: row for row in r["resultats"]}
+    assert set(rows) == {0.4, 1.0} and all(row["quadrature"]["convergee"] for row in rows.values())
+    # valeurs de la section V-C : 100Δ de 2,94 à 8,35, CGOMSM2 meilleure approximation, ER de 0,740 à 0,688
+    assert rows[0.4]["cent_delta"] == pytest.approx(2.94, abs=0.01) and rows[1.0]["cent_delta"] == pytest.approx(8.35, abs=0.01)
+    assert rows[0.4]["ER"] == pytest.approx(0.740, abs=1e-3) and rows[1.0]["ER"] == pytest.approx(0.6885, abs=1e-3)
+    assert all(row["meilleure_approximation"] == "CGOMSM2" for row in rows.values())
+    assert rows[1.0]["decomposition_cent_delta"] == {"regression": 1.2, "poids": 23.4, "interaction": -16.2}
+    assert "V-D" in r["non_couvert"]
+
+
+@pytest.mark.slow
+def test_q26_reproduction_tac_famille_m_complete():
+    r = call("tmc_reproduce_tac", {"famille": "M"})
+    rows = {row["valeur"]: row for row in r["resultats"]}
+    assert len(rows) == 11 and rows[0.0]["cent_delta"] == pytest.approx(-5.65, abs=0.01)
+    assert rows[0.5]["cent_delta"] == pytest.approx(-13.82, abs=0.01) and rows[0.5]["R1p"] == pytest.approx(0.653, abs=1e-3)
+    assert all(row["meilleure_approximation"] == "CGOMSM1" for row in rows.values())
+
+
+def test_reproduction_tac_arguments_invalides():
+    with pytest.raises(RuntimeError, match="famille"):
+        call("tmc_reproduce_tac", {"famille": "Z"})

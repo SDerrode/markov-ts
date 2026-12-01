@@ -353,3 +353,99 @@ def filter_data(
                   "Observations, estimation filtrée de la première composante de X"
                   + (" et probabilités filtrées des régimes." if pi is not None else "."))
         return finish(res, col)
+
+
+# --------------------------------------------------------------------------- reproduction de l'article TAC
+
+TAC_MODELS = {
+    "R1": "CGOMSM1 (c_j := 0)",
+    "R2": "CGOMSM2 (a_j := M_j c_j, b_j := M_j d_j)",
+    "R1p": "CGOMSM1 sans autorégression (c_j := 0, a_j := 0)",
+    "R0": "référence sans mémoire λ y_3",
+    "ER": "erreur optimale (filtre exact du THGMSM G)",
+}
+
+
+def reproduce_tac(famille: str = "toutes", points: str = "tous") -> dict[str, Any]:
+    """Sections V-A à V-C de l'article TAC : THGMSM stationnaire G approché par un CGOMSM1 et par un CGOMSM2."""
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+
+    if famille not in ("M", "N", "toutes"):
+        raise ValueError("famille doit valoir 'M', 'N' ou 'toutes'.")
+    if points not in ("tous", "extremites"):
+        raise ValueError("points doit valoir 'tous' ou 'extremites'.")
+    with guarded(LOGGERS) as col:
+        from awesometmc.experiments import tac_stationary as ts
+
+        fams = list(ts.FAMILIES) if famille == "toutes" else [famille]
+        pts = []
+        for f in fams:
+            grid = list(ts.FAMILIES[f]["grid"])
+            pts += [(f, x) for x in (grid if points == "tous" else [grid[0], grid[-1]])]
+        t0 = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=min(len(pts), os.cpu_count() or 4)) as ex:
+            out = list(ex.map(lambda fx: ts.converge(ts.family_model(*fx)), pts))
+        dt = time.perf_counter() - t0
+        rows = []
+        for (f, x), r in zip(pts, out, strict=True):
+            rows.append({
+                "famille": f, "parametre": "gamma" if f == "M" else "r", "valeur": x,
+                "ER": round(r["ER"], 4), "R1": round(r["R1"], 4), "R2": round(r["R2"], 4),
+                "R1p": round(r["R1p"], 4), "R0": round(r["R0"], 4),
+                "cent_delta": round(100 * r["delta"], 2),
+                "meilleure_approximation": "CGOMSM1" if r["delta"] < 0 else "CGOMSM2",
+                "decomposition_cent_delta": {
+                    "regression": round(100 * (r["reg1"] - r["reg2"]), 1),
+                    "poids": round(100 * (r["wgt1"] - r["wgt2"]), 1),
+                    "interaction": round(100 * (r["int1"] - r["int2"]), 1),
+                },
+                "quadrature": {"ordre": r["order"], "convergee": r["converged"], "controle": r["check"]},
+            })
+        res: dict[str, Any] = {
+            "experience": "Article TAC, sections V-A à V-C (Fig. 4) : THGMSM stationnaire G, K = 2 régimes, q = s = 1, "
+                          "estimation de X_3 à partir de y_{1:3}",
+            "familles": {f: {k: (list(v) if isinstance(v, tuple) else v) for k, v in ts.FAMILIES[f].items()} for f in fams},
+            "chi": ts.CHI,
+            "modeles": TAC_MODELS,
+            "resultats": rows,
+            "temps_s": round(dt, 1),
+            "lecture": (
+                "R1, R2, R1p : erreurs quadratiques moyennes de l'estimation de X_3 dans chaque modèle approché, sous G ; "
+                "ER : erreur optimale ; R0 : référence sans mémoire. 100Δ = 100(τ1 − τ2) : négatif quand le CGOMSM1 est "
+                "la meilleure approximation, positif quand c'est le CGOMSM2. Sa décomposition (terme de régression, de "
+                "poids et d'interaction, CGOMSM1 moins CGOMSM2) correspond à la Fig. 4(c). Aucun tirage aléatoire : "
+                "intégration de Gauss-Hermite raffinée jusqu'à stabilité à 1e-7, les valeurs doivent donc coïncider avec "
+                "celles du manuscrit à la précision affichée."
+            ),
+            "comparer_avec": (
+                "Étape suivante obligatoire avant de conclure : lire la section « Experiments — Results » (Fig. 4) du "
+                "manuscrit avec doc_search('family results CGOMSM1 CGOMSM2') puis doc_read, et comparer chaque valeur "
+                "publiée à la valeur calculée ici. Sans accès au manuscrit, dire que la comparaison n'a pas été faite."
+            ),
+            "non_couvert": "Section V-D (débits de rivières, données USGS) : non reproduite par cet outil.",
+            "source": "awesometmc.experiments.tac_stationary (réécriture de l'étude d'U. Hubert-Almuzara)",
+            "article": PAPER,
+            "logiciel": SOFTWARE,
+        }
+        if not all(r["quadrature"]["convergee"] for r in rows):
+            res["alerte"] = "La quadrature n'a pas convergé pour certains points (voir « quadrature »)."
+        labels = {"R1": "CGOMSM1", "R2": "CGOMSM2", "R1p": "CGOMSM1 sans autorégression", "R0": "référence λy₃", "ER": "optimal (ER)"}
+        styles = {"R1": "-", "R2": "-", "R1p": "--", "R0": ":", "ER": "-."}
+
+        def _fig() -> str:
+            panels = []
+            for f in fams:
+                fr = [r for r in rows if r["famille"] == f]
+                xs = [r["valeur"] for r in fr]
+                panels.append(fg.Panel(
+                    [fg.Line([r[k] for r in fr], labels[k], x=xs, style=styles[k], color=fg.PALETTE[i], width=1.6)
+                     for i, k in enumerate(labels)],
+                    ylabel="erreur quadratique", title=f"famille {f} ({'γ' if f == 'M' else 'r'} en abscisse)"))
+            return fg.timeseries("tac_reproduction", "Article TAC, Fig. 4 (a)-(b) reproduite", panels,
+                                 xlabel="paramètre de la famille (γ pour M, r pour N)", sharex=False)
+
+        fg.attach(res, _fig, "Erreurs quadratiques moyennes de l'estimation de X_3 (CGOMSM1, CGOMSM2, CGOMSM1 sans "
+                  "autorégression, référence sans mémoire, erreur optimale) le long de chaque famille, un panneau par "
+                  "famille (M en haut, N en bas si les deux sont demandées), comme la Fig. 4 (a)-(b) de l'article.")
+        return finish(res, col)

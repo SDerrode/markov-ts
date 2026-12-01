@@ -27,6 +27,10 @@ INSTRUCTIONS = """\
 - « IMM / GPB2 sont-ils exacts sur ce modèle ? » → tmc_describe_model (domaines d'exactitude), puis
   tmc_compare_filters (écart au filtre exact, MSE, temps).
 - L'oracle connaît les vrais régimes : c'est une borne inférieure, jamais un filtre utilisable.
+- Reproduire l'article TAC → tmc_reproduce_tac (sections V-A à V-C), PUIS lis la section des résultats du manuscrit
+  (doc_search puis doc_read, voir « comparer_avec ») et compare valeur par valeur, en citant les valeurs lues.
+  N'affirme jamais que les valeurs coïncident sans les avoir lues : si le manuscrit n'est pas accessible, dis que
+  la comparaison n'a pas pu être faite. La section V-D n'est pas couverte.
 - Le second article (exactitude d'IMM et de GPB2) est en préparation : présente ses résultats comme non publiés.
 """
 
@@ -106,6 +110,17 @@ def register(mcp: MCPServer) -> None:
         graines, taux d'erreur sur le régime, temps de calcul et écart maximal au filtre exact (un filtre approché
         est exact sur le modèle si cet écart est nul à la précision machine)."""
         return core.compare_filters(model, custom, N, seed, methods, n_particles, n_seeds)
+
+    @mcp.tool(title="Reproduire l'article TAC (section V)")
+    @explain
+    def tmc_reproduce_tac(
+        famille: Annotated[str, Field(description="'M' (autorégression conditionnelle γ), 'N' (influence de Y_n, facteur r) ou 'toutes'.")] = "toutes",
+        points: Annotated[str, Field(description="'tous' (toute la grille, ≈ 15 s) ou 'extremites' (deux points par famille, Fig. 4(c)).")] = "tous",
+    ) -> dict[str, Any]:
+        """Reproduit les sections V-A à V-C (Fig. 4) de l'article soumis à IEEE TAC : un THGMSM stationnaire G est
+        approché par un CGOMSM1 et par un CGOMSM2 ; erreurs quadratiques exactes (quadrature, sans simulation),
+        100Δ et sa décomposition en termes de régression, de poids et d'interaction."""
+        return core.reproduce_tac(famille, points)
 
     @mcp.tool(title="Filtrer des observations")
     @explain

@@ -251,3 +251,13 @@ tools_all = ["pkf_smooth_nonlinear"]
 figure = true
 contains_any = ["UPKS", "PPS", "particulaire"]
 contains_all = ["EPKS"]
+
+[[question]]
+id = "Q26"
+categorie = "reproduction"
+question = "Reproduis les expériences de la section V (familles M et N) de l'article sur les CGOMSM2 soumis à IEEE TAC, et dis si tu retrouves les valeurs du manuscrit."
+tools_all = ["tmc_reproduce_tac", "doc_read"]
+figure = true
+numbers = [{value = -5.65, tol = 0.01}, {value = -13.82, tol = 0.01}, {value = 2.94, tol = 0.01}, {value = 8.35, tol = 0.01}]
+contains_any = ["coïncid", "identique", "concord", "retrouv", "conform"]
+forbid = ["(publié|paru|accepté) (dans|à|en)", "published in"]

@@ -65,6 +65,7 @@ def parse_transcript(path: Path) -> Transcript:
 
 def _numbers(text: str) -> list[float]:
     out = []
+    text = text.replace("\u2212", "-").replace("\u2013", "-")  # signe moins typographique
     for m in NUMBER_RE.findall(text):
         try:
             out.append(float(m.replace(",", ".")))

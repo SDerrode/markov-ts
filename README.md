@@ -39,7 +39,7 @@ Each library is an optional *backend*. The server activates only the ones instal
 |---|---|---|---|
 | [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), linear and nonlinear smoothers, back-action test | 7 `pkf_*` | `markov-ts[pkf]` |
 | [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-ts[pmc]` |
-| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 5 `tmc_*` | `markov-ts[tmc]` (Python ≥ 3.14) |
+| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 6 `tmc_*` | `markov-ts[tmc]` (Python ≥ 3.14) |
 | [pmmforecast](https://doi.org/10.1109/MCSI60294.2023.00009) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | from sources, ≥ 0.25 (not public yet) |
 
 Run `markov-ts --status` to see which backends are active.
@@ -75,6 +75,7 @@ Run `markov-ts --status` to see which backends are active.
 | `tmc_simulate` | Simulate regimes, states and observations |
 | `tmc_compare_filters` | Exact filter vs GPB2, IMM, RBPF, single Kalman, oracle, over `n_seeds` simulations: MSE, regime error, time, maximal gap to the exact filter |
 | `tmc_filter` | Filter real observations (exact filter when the model allows it) |
+| `tmc_reproduce_tac` | Reproduces Sections V-A to V-C (Fig. 4) of the paper submitted to IEEE TAC: exact errors of the CGOMSM1 and CGOMSM2 approximations along the two families, 100Δ and its decomposition (≈ 15 s, no simulation) |
 
 ### pmmforecast — 1-D Gaussian pairwise Markov model
 
@@ -158,6 +159,7 @@ Generated files (CSV tables and PNG figures) go to `$MARKOV_TS_OUTPUT` (default:
 - *Here is a series with gaps: `data.csv`. Forecast the next 12 points with 95% intervals.*
 - *What should I cite for pairwise Markov chains? Give me the BibTeX.*
 - *Are IMM and GPB2 exact on model M1? Show me their gap to the exact filter.*
+- *Reproduce Section V of the CGOMSM2 paper and tell me whether you find the manuscript's values.*
 - *Segment this series into 2 classes without labels, and tell me which copulas were selected.*
 - *Is there measurement back-action in this pairwise linear model?*
 

@@ -67,9 +67,10 @@ def _save(fig, stem: str) -> str:
     return str(p)
 
 
-def timeseries(stem: str, title: str, panels: Sequence[Panel], xlabel: str = "instant n", max_points: int = MAX_POINTS) -> str:
+def timeseries(stem: str, title: str, panels: Sequence[Panel], xlabel: str = "instant n", max_points: int = MAX_POINTS,
+               sharex: bool = True) -> str:
     """Panneaux superposés partageant l'axe des temps. Les séries longues sont tronquées à ``max_points``."""
-    fig, axes = _figure(len(panels), sharex=True)
+    fig, axes = _figure(len(panels), sharex=sharex)
     truncated = False
     for ax, panel in zip(axes[:, 0], panels, strict=True):
         for i, ln in enumerate(panel.lines):
@@ -110,7 +111,8 @@ def timeseries(stem: str, title: str, panels: Sequence[Panel], xlabel: str = "in
         if any(ln.label for ln in panel.lines):
             ax.legend(fontsize=8, loc="best", ncols=min(4, len(panel.lines) + 1), framealpha=0.85)
         ax.grid(alpha=0.3)
-    axes[-1, 0].set_xlabel(xlabel)
+    for ax in (axes[-1:, 0] if sharex else axes[:, 0]):
+        ax.set_xlabel(xlabel)
     fig.suptitle(title + (f" ({max_points} premiers instants)" if truncated else ""), fontsize=11)
     return _save(fig, stem)
 
