@@ -207,8 +207,8 @@ def build_model(regime, q, value, gen, j):
 
 
 def _param(model, q):
-    from prg.classes.param_linear import ParamLinear
-    from prg.models.linear._amq import LinearAmQ
+    from awesomepkf.classes.param_linear import ParamLinear
+    from awesomepkf.models.linear._amq import LinearAmQ
 
     m = LinearAmQ(P, q, A=model["A"], mQ=model["R"], mz0=np.zeros((P + q, 1)), Pz0=model["Pz0"], pairwiseModel=True)
     pp = m.get_params().copy()
@@ -386,10 +386,10 @@ def run_case(task) -> dict[str, Any]:
     """Un modèle à un point de balayage : six lisseurs sur n_seeds enregistrements contre la référence exacte."""
     import logging
 
+    import awesomepkf.classes.linear_pks as lpk
     import mpmath as mp
-    import prg.classes.linear_pks as lpk
 
-    logging.getLogger("prg").setLevel(logging.CRITICAL)
+    logging.getLogger("awesomepkf").setLevel(logging.CRITICAL)
     regime, q, value, gen, j, n_seeds = task
     mp.mp.dps = DPS
     model = build_model(regime, q, value, gen, j)

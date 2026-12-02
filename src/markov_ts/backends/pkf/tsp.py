@@ -1,8 +1,8 @@
 """Reproduction des simulations de l'article TSP « Nonlinear extensions of the Gaussian pairwise Kalman filter ».
 
 Trois expériences de la section « Simulation Results », réécrites d'après les scripts des auteurs livrés avec
-awesomePKF (``prg/run_paper_section4.py``, ``…_multip.py``, ``…_backaction.py``) : mêmes modèles de la bibliothèque,
-mêmes graines, mêmes jeux de points sigma, mêmes métriques (``prg.utils.metrics.compute_errors``). Les scripts
+awesomePKF (``experiments/paper_tsp/run_paper_section4.py``, ``…_multip.py``, ``…_backaction.py``) : mêmes modèles de la bibliothèque,
+mêmes graines, mêmes jeux de points sigma, mêmes métriques (``awesomepkf.utils.metrics.compute_errors``). Les scripts
 eux-mêmes ne sont pas importés : ils créent un dossier de figures à l'import.
 
 - ``illustration`` : modèle couple x1/y1 avec rétroaction (Table III, et Table V pour EKF/UKF sur le modèle augmenté),
@@ -38,12 +38,12 @@ def _quiet():
     import warnings
 
     warnings.simplefilter("ignore", RuntimeWarning)  # moyenne vide du NIS pour le PPF, sans conséquence
-    for name in ("prg", "awesomepkf"):
+    for name in ("awesomepkf", "awesomepkf"):
         logging.getLogger(name).setLevel(logging.CRITICAL)
 
 
 def _param(model):
-    from prg.classes.param_nonlinear import ParamNonLinear
+    from awesomepkf.classes.param_nonlinear import ParamNonLinear
 
     p = model.get_params().copy()
     dx, dy = p.pop("dim_x"), p.pop("dim_y")
@@ -51,10 +51,10 @@ def _param(model):
 
 
 def _factory_param(name):
-    from prg.classes.param_linear import ParamLinear
-    from prg.classes.param_nonlinear import ParamNonLinear
-    from prg.models.linear import ModelFactoryLinear
-    from prg.models.nonlinear import ModelFactoryNonLinear
+    from awesomepkf.classes.param_linear import ParamLinear
+    from awesomepkf.classes.param_nonlinear import ParamNonLinear
+    from awesomepkf.models.linear import ModelFactoryLinear
+    from awesomepkf.models.nonlinear import ModelFactoryNonLinear
 
     if name in ModelFactoryNonLinear.list_models():
         p = ModelFactoryNonLinear.create(name).get_params().copy()
@@ -84,7 +84,7 @@ def _run(filt, data=None):
 
 
 def _errors(filt, xt, xh, pp, ii=None, ss=None, dim_x=None):
-    from prg.utils.metrics import compute_errors
+    from awesomepkf.utils.metrics import compute_errors
 
     if dim_x is not None:  # modèle augmenté [x, y] : seule la composante x compte
         xh = [v[:dim_x] for v in xh]
@@ -104,10 +104,10 @@ def illustration_one(seed: int, with_ppf: bool = True, with_aug: bool = True) ->
     """Modèle couple x1/y1 avec rétroaction : EPKF simule, UPKF et PPF filtrent la même trajectoire ; EKF et UKF sur
     le modèle augmenté (Table V)."""
     _quiet()
-    from prg.classes.nonlinear_epkf import NonLinear_EPKF
-    from prg.classes.nonlinear_ppf import NonLinear_PPF
-    from prg.classes.nonlinear_ukf import NonLinear_UKF
-    from prg.classes.nonlinear_upkf import NonLinear_UPKF
+    from awesomepkf.classes.nonlinear_epkf import NonLinear_EPKF
+    from awesomepkf.classes.nonlinear_ppf import NonLinear_PPF
+    from awesomepkf.classes.nonlinear_ukf import NonLinear_UKF
+    from awesomepkf.classes.nonlinear_upkf import NonLinear_UPKF
 
     p_pw = _factory_param("model_x1_y1_pairwise")
     out: dict[str, Any] = {"graine": seed}
@@ -141,11 +141,11 @@ def multip_one(task) -> dict[str, Any]:
     """Bruit d'observation multiplicatif (1 + x²) v^y : EPKF, UPKF et UKF sur le modèle augmenté, une graine."""
     q_y, seed = task
     _quiet()
-    from prg.classes.nonlinear_epkf import NonLinear_EPKF
-    from prg.classes.nonlinear_ukf import NonLinear_UKF
-    from prg.classes.nonlinear_upkf import NonLinear_UPKF
-    from prg.models.nonlinear.model_x1_y1_multiplicative import Model_x1_y1_multiplicative
-    from prg.models.nonlinear.model_x1_y1_multiplicative_augmented import Model_x1_y1_multiplicative_augmented
+    from awesomepkf.classes.nonlinear_epkf import NonLinear_EPKF
+    from awesomepkf.classes.nonlinear_ukf import NonLinear_UKF
+    from awesomepkf.classes.nonlinear_upkf import NonLinear_UPKF
+    from awesomepkf.models.nonlinear.model_x1_y1_multiplicative import Model_x1_y1_multiplicative
+    from awesomepkf.models.nonlinear.model_x1_y1_multiplicative_augmented import Model_x1_y1_multiplicative_augmented
 
     try:
         mod = Model_x1_y1_multiplicative(q_y=q_y)
@@ -167,10 +167,10 @@ def backaction_one(task) -> dict[str, Any]:
     """Rétroaction de force b : EPKF et UPKF sur le vrai modèle couple, EKF sur le modèle de Markov naïf, une graine."""
     b, seed = task
     _quiet()
-    from prg.classes.nonlinear_epkf import NonLinear_EPKF
-    from prg.classes.nonlinear_upkf import NonLinear_UPKF
-    from prg.models.nonlinear.model_x1_y1_markov_naive import Model_x1_y1_markov_naive
-    from prg.models.nonlinear.model_x1_y1_pairwise_param import Model_x1_y1_pairwise_param
+    from awesomepkf.classes.nonlinear_epkf import NonLinear_EPKF
+    from awesomepkf.classes.nonlinear_upkf import NonLinear_UPKF
+    from awesomepkf.models.nonlinear.model_x1_y1_markov_naive import Model_x1_y1_markov_naive
+    from awesomepkf.models.nonlinear.model_x1_y1_pairwise_param import Model_x1_y1_pairwise_param
 
     try:
         p_pw = _param(Model_x1_y1_pairwise_param(b=b, q_x=Q_X, q_y=Q_Y))

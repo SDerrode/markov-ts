@@ -76,12 +76,12 @@ def available() -> tuple[bool, str]:
     except md.PackageNotFoundError:
         return False, "awesomepkf n'est pas installé."
     try:
-        from prg import Linear_PKF  # noqa: F401
-        from prg.classes.linear_pks import Linear_PKS  # noqa: F401
+        from awesomepkf import Linear_PKF  # noqa: F401
+        from awesomepkf.classes.linear_pks import Linear_PKS  # noqa: F401
     except ImportError as exc:
         return False, (
-            f"awesomepkf est installé mais son paquet `prg` est inutilisable ({exc}). "
-            "Une ancienne version de pmmforecast (< 0.25), qui installe aussi un paquet `prg`, le masque peut-être."
+            f"awesomepkf est installé mais inutilisable ({exc}). Il faut awesomepkf ≥ 2.18, dont le paquet "
+            "s'importe sous le nom `awesomepkf` (et non plus `prg`)."
         )
     return True, ""
 

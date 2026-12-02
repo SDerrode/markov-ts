@@ -1,6 +1,6 @@
 """Façade « agent » d'awesomePKF : filtres et lisseurs de Kalman couples, linéaires et non linéaires.
 
-Import ``prg`` (distribution ``awesomepkf``).
+Import ``awesomepkf`` (distribution ``awesomepkf`` ≥ 2.18 ; le paquet s'appelait ``prg`` avant).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import numpy as np
 from ... import figures as fg
 from ...common import finish, guarded, load_series, save_table, seeds_list, summarize_seeds, to_list
 
-LOGGERS = ("prg", "awesomepkf")
+LOGGERS = ("awesomepkf",)
 
 PAPER_NL = (
     "C. Fernandes, Z. Bouyahia, S. Derrode. Nonlinear extensions of the Gaussian pairwise Kalman filter. "
@@ -60,9 +60,9 @@ NOTE_NL_SMOOTHING = (
 
 
 def _from_factory(name: str):
-    from prg import ParamLinear, ParamNonLinear
-    from prg.models.linear import ModelFactoryLinear
-    from prg.models.nonlinear import ModelFactoryNonLinear
+    from awesomepkf import ParamLinear, ParamNonLinear
+    from awesomepkf.models.linear import ModelFactoryLinear
+    from awesomepkf.models.nonlinear import ModelFactoryNonLinear
 
     for fac, P, kind in ((ModelFactoryLinear, ParamLinear, "lineaire"), (ModelFactoryNonLinear, ParamNonLinear, "non_lineaire")):
         if name in fac.list_models():
@@ -73,8 +73,8 @@ def _from_factory(name: str):
 
 
 def _custom_linear(A, Q, dim_x: int, dim_y: int):
-    from prg import ParamLinear
-    from prg.models.linear._amq import LinearAmQ
+    from awesomepkf import ParamLinear
+    from awesomepkf.models.linear._amq import LinearAmQ
 
     A = np.asarray(A, dtype=float)
     Q = np.asarray(Q, dtype=float)
@@ -94,7 +94,7 @@ def _custom_linear(A, Q, dim_x: int, dim_y: int):
 
 
 def load_param(model: str | None, linear: dict[str, Any] | None):
-    from prg.utils.exceptions import ParamError
+    from awesomepkf.utils.exceptions import ParamError
 
     try:
         if linear is not None:
@@ -111,9 +111,9 @@ def load_param(model: str | None, linear: dict[str, Any] | None):
 
 
 def list_models() -> dict[str, Any]:
-    from prg.classes.sigma_points_set import SigmaPointsSet
-    from prg.models.linear import ModelFactoryLinear
-    from prg.models.nonlinear import ModelFactoryNonLinear
+    from awesomepkf.classes.sigma_points_set import SigmaPointsSet
+    from awesomepkf.models.linear import ModelFactoryLinear
+    from awesomepkf.models.nonlinear import ModelFactoryNonLinear
 
     return {
         "lineaires": sorted(ModelFactoryLinear.list_models()),
@@ -129,7 +129,7 @@ def list_models() -> dict[str, Any]:
 
 
 def _simulate(p, kind: str, N: int, seed: int):
-    from prg import Linear_PKF, NonLinear_EPKF
+    from awesomepkf import Linear_PKF, NonLinear_EPKF
 
     sim = list((Linear_PKF if kind == "lineaire" else NonLinear_EPKF)(p, sKey=seed).simulate_N_data(N))
     X = np.vstack([np.asarray(s[1]).ravel() for s in sim])
@@ -147,7 +147,7 @@ def simulate(model: str | None = None, linear: dict[str, Any] | None = None, N: 
         res = {
             "fichier": save_table("pkf_simulation", cols), "modele": name, "type": kind, "N": N, "graine": seed,
             "dim_x": int(X.shape[1]), "dim_y": int(Y.shape[1]),
-            "source": "prg (awesomepkf) simulate_N_data",
+            "source": "awesomepkf simulate_N_data",
         }
         fg.attach(res, lambda: fg.timeseries("pkf_simulation", f"Chaîne couple simulée : {name}", [
             fg.Panel([fg.Line(X[:, i], f"x{i + 1}") for i in range(min(4, X.shape[1]))], ylabel="X (caché)"),
@@ -204,7 +204,7 @@ def compare_filters(
         raise ValueError("N doit être entre 10 et 50 000.")
     seeds = seeds_list(seed, n_seeds)
     with guarded(LOGGERS) as col:
-        from prg import Linear_PKF, NonLinear_EPKF, NonLinear_PF, NonLinear_PPF, NonLinear_UKF, NonLinear_UPKF
+        from awesomepkf import Linear_PKF, NonLinear_EPKF, NonLinear_PF, NonLinear_PPF, NonLinear_UKF, NonLinear_UPKF
 
         p, kind, name = load_param(model, linear)
         if kind == "lineaire":
@@ -266,7 +266,7 @@ def compare_filters(
                 + (" Une seule simulation : le classement est indicatif, à confirmer avec n_seeds ≥ 5." if len(runs) == 1 else "")
             ),
             "hypotheses": HYPOTHESES,
-            "source": "prg (awesomepkf) : Linear_PKF, NonLinear_EPKF/UPKF/PPF/UKF/PF",
+            "source": "awesomepkf : Linear_PKF, NonLinear_EPKF/UPKF/PPF/UKF/PF",
             "articles": [PAPER_NL],
             "logiciel": SOFTWARE,
         }
@@ -294,7 +294,7 @@ def smooth(
     if not 10 <= N <= 50_000:
         raise ValueError("N doit être entre 10 et 50 000.")
     with guarded(LOGGERS) as col:
-        from prg.classes.linear_pks import Linear_PKS
+        from awesomepkf.classes.linear_pks import Linear_PKS
 
         p, kind, name = load_param(model, linear)
         if kind != "lineaire":
@@ -328,7 +328,7 @@ def smooth(
                 "gaussien : leurs écarts doivent être de l'ordre de la précision machine."
             ),
             "hypotheses": HYPOTHESES,
-            "source": "prg.classes.linear_pks.Linear_PKS",
+            "source": "awesomepkf.classes.linear_pks.Linear_PKS",
             "articles": [PAPER_SPL],
             "logiciel": SOFTWARE,
         }
@@ -356,10 +356,10 @@ def smooth_nonlinear(
         raise ValueError("N doit être entre 10 et 20 000.")
     seeds = seeds_list(seed, n_seeds)
     with guarded(LOGGERS) as col:
-        from prg.classes.nonlinear_epks import NonLinear_EPKS
-        from prg.classes.nonlinear_pps import NonLinear_PPS
-        from prg.classes.nonlinear_uks import NonLinear_UKS
-        from prg.classes.nonlinear_upks import NonLinear_UPKS
+        from awesomepkf.classes.nonlinear_epks import NonLinear_EPKS
+        from awesomepkf.classes.nonlinear_pps import NonLinear_PPS
+        from awesomepkf.classes.nonlinear_uks import NonLinear_UKS
+        from awesomepkf.classes.nonlinear_upks import NonLinear_UPKS
 
         p, kind, name = load_param(model, linear)
         pairwise = bool(getattr(p, "pairwiseModel", kind == "lineaire"))
@@ -431,7 +431,7 @@ def smooth_nonlinear(
                 + (" Une seule simulation : le classement est indicatif, à confirmer avec n_seeds ≥ 5." if n == 1 else "")
             ),
             "hypotheses": HYPOTHESES,
-            "source": "prg.classes.nonlinear_epks / nonlinear_upks / nonlinear_pps / nonlinear_uks (awesomepkf)",
+            "source": "awesomepkf.classes.nonlinear_epks / nonlinear_upks / nonlinear_pps / nonlinear_uks (awesomepkf)",
             "articles": [PAPER_NL],
             "note_articles": NOTE_NL_SMOOTHING,
             "logiciel": SOFTWARE,
@@ -465,7 +465,7 @@ def backaction_test(
 ) -> dict[str, Any]:
     """Test du rapport de vraisemblance H0 : A_xy = 0 (pas de rétroaction de la mesure sur l'état)."""
     with guarded(LOGGERS) as col:
-        from prg.learning import back_action_lrt
+        from awesomepkf.learning import back_action_lrt
 
         dz = dim_x + dim_y
         A0 = np.asarray(A, dtype=float).copy()
@@ -517,7 +517,7 @@ def backaction_test(
                 "A_yy (mémoire de l'observation) sont appris par EM partiel. Sous H0, la statistique suit "
                 "asymptotiquement un χ² à dim_x·dim_y degrés de liberté."
             ),
-            "source": "prg.learning.back_action_lrt (EM partiel + polissage BFGS)",
+            "source": "awesomepkf.learning.back_action_lrt (EM partiel + polissage BFGS)",
             "articles": [PAPER_BACKACTION],
             "logiciel": SOFTWARE,
         }
@@ -536,7 +536,7 @@ def filter_observations(
 ) -> dict[str, Any]:
     """Filtre des observations réelles 1D (dim_y = 1)."""
     with guarded(LOGGERS) as col:
-        from prg import Linear_PKF, NonLinear_EPKF, NonLinear_PPF, NonLinear_UPKF
+        from awesomepkf import Linear_PKF, NonLinear_EPKF, NonLinear_PPF, NonLinear_UPKF
 
         p, kind, name = load_param(model, linear)
         if int(p.dim_y) != 1:
@@ -562,7 +562,7 @@ def filter_observations(
             "n_manquants": int(np.isnan(Y).sum()),
             "E_X_derniers": to_list(E[-5:].ravel()),
             "note": "Les valeurs manquantes (null) sont traitées par prédiction seule.",
-            "source": "prg (awesomepkf)",
+            "source": "awesomepkf",
             "articles": [PAPER_NL],
             "logiciel": SOFTWARE,
         }
@@ -910,7 +910,7 @@ def reproduce_tsp(experience: str = "illustration", n_seeds: int = 30) -> dict[s
             "pas (Table II, dépendants de la machine) : non reproduits par cet outil."
         )
         res["source"] = ("markov_ts.backends.pkf.tsp (réécriture des scripts des auteurs livrés avec awesomePKF : "
-                         "prg/run_paper_section4.py, …_multip.py, …_backaction.py)")
+                         "experiments/paper_tsp/run_paper_section4.py, …_multip.py, …_backaction.py)")
         res["article"] = PAPER_NL
         res["logiciel"] = SOFTWARE
         return finish(res, col)

@@ -59,6 +59,8 @@ and the fixes found by the evaluation campaigns.
   the mean and the spread; a single seed is only indicative.
 
 ### Changed
+- The awesomePKF backend imports `awesomepkf` (its import package since awesomepkf 2.18, formerly `prg`) and the
+  `pkf` extra requires `awesomepkf>=2.18`.
 - pmmforecast is now public (GitHub, and PyPI 0.25.0): new `pmm` extra (`pmmforecast>=0.25`), included in
   `all`, so CI also runs the pmmforecast tests. Its notation and changelog resources, which are not
   installed with the package, point to the GitHub files when the sources are not available.
