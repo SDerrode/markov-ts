@@ -59,6 +59,8 @@ and the fixes found by the evaluation campaigns.
   the mean and the spread; a single seed is only indicative.
 
 ### Changed
+- The `tmc` extra requires `awesometmc>=3.5` with no Python condition: awesomeTMC 3.5 supports Python 3.11
+  to 3.14 (3.4 required 3.14), so `markov-ts[all]` brings the four backends on every supported Python.
 - The awesomePKF backend imports `awesomepkf` (its import package since awesomepkf 2.18, formerly `prg`) and the
   `pkf` extra requires `awesomepkf>=2.18`.
 - pmmforecast is now public (GitHub, and PyPI 0.25.0): new `pmm` extra (`pmmforecast>=0.25`), included in

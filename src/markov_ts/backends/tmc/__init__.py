@@ -64,7 +64,7 @@ def available() -> tuple[bool, str]:
     try:
         md.distribution(DISTRIBUTION)
     except md.PackageNotFoundError:
-        return False, "awesometmc n'est pas installé (il exige Python ≥ 3.14)."
+        return False, "awesometmc n'est pas installé."
     try:
         from awesometmc.filter import GSSFilter  # noqa: F401
     except ImportError as exc:

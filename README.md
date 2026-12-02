@@ -39,7 +39,7 @@ Each library is an optional *backend*. The server activates only the ones instal
 |---|---|---|---|
 | [awesomepkf](https://pypi.org/project/awesomepkf/) | Pairwise Kalman filters (PKF, EPKF, UPKF, PPF), linear and nonlinear smoothers, back-action test | 9 `pkf_*` | `markov-ts[pkf]` |
 | [awesomepmc](https://pypi.org/project/awesomepmc/) | Copula-based pairwise / hidden Markov chains, discrete states | 6 `pmc_*` | `markov-ts[pmc]` |
-| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 6 `tmc_*` | `markov-ts[tmc]` (Python ≥ 3.14) |
+| [awesometmc](https://pypi.org/project/awesometmc/) | Triplet Markov chains: exact fast filtering in switching systems | 6 `tmc_*` | `markov-ts[tmc]` |
 | [pmmforecast](https://pypi.org/project/pmmforecast/) | Gaussian pairwise Markov model, 1-D (PMM) | 11 `pmm_*` | `markov-ts[pmm]` |
 
 Run `markov-ts --status` to see which backends are active.
@@ -130,7 +130,7 @@ during the conversion. Without a corpus, the `doc_*` tools are not registered.
 ## Installation
 
 ```bash
-pip install "markov-ts[all]"     # server + pmmforecast, awesomepkf, awesomepmc, awesometmc (the latter on Python >= 3.14)
+pip install "markov-ts[all]"     # server + pmmforecast, awesomepkf, awesomepmc, awesometmc
 pip install "markov-ts[pmc]"     # or only the libraries you need
 markov-ts --status
 ```
