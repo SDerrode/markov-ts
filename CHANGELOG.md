@@ -27,6 +27,8 @@ All notable changes to this project are documented here. The format follows
 ### Bench (French set, 3 campaigns)
 - 94 / 99 answers (95 %), 30 / 33 questions passed every time; with `examples/CLAUDE.md`, the 3 reproduction
   questions pass 9 / 9.
+- English set 10 / 10 and Spanish/Arabic set 8 / 8 (one campaign each, compact instructions; before: 27 / 30 and
+  16 / 24 over 3 campaigns).
 
 ## [0.3.0] — 2026-12-01
 
