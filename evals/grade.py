@@ -119,8 +119,13 @@ def language_checks(text: str, lang: str) -> list[tuple[str, bool]]:
     return [check, (f"no French field names in the prose ({', '.join(leaked) or '—'})", not leaked)]
 
 
+# Markdown bold markers inside a phrase ("ne rejette **pas**") must not hide it from the patterns.
+MARKDOWN_BOLD = re.compile(r"\*\*|__")
+
+
 def _search(p: str, text: str) -> bool:
-    return re.search(_pattern(p), ARABIC_MARKS.sub("", text), flags=re.IGNORECASE) is not None
+    text = MARKDOWN_BOLD.sub("", ARABIC_MARKS.sub("", text))
+    return re.search(_pattern(p), text, flags=re.IGNORECASE) is not None
 
 
 def grade(q: dict[str, Any], t: Transcript) -> dict[str, Any]:

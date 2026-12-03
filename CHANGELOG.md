@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Agent instructions fit Claude Code's limit.** Claude Code passes only the first ~4 000 characters of a
+  server's instructions to the model; markov-ts's were ~12 000, so the per-library rules never reached it.
+  The mandatory rules are now a compact block of under 3 800 characters (checked by a test), first; the
+  details follow and are also served as the new resource `markov://consignes`. The English header names the
+  topics that belong to markov-ts even when no library is named (pairwise Kalman filters, triplet and jump
+  systems, the TSP, SPL and TAC manuscripts and their `*_reproduce_*` tools).
+- Rules: state explicitly that an answer is not financial advice; never present an integral recursion or an
+  approximation as a closed-form formula (no closed form for the general non-linear filter or smoother).
+- Tested against the libraries as published on PyPI: pmmforecast 0.25.1, awesomepkf 2.18.0, awesomepmc
+  1.7.1, awesometmc 3.5.0.
+
+### Added
+- [`examples/CLAUDE.md`](examples/CLAUDE.md), recommended to Claude Code users: it sends questions on the
+  papers to markov-ts instead of local files or the web (reproduction questions: 4/9 → 9/9 in the bench).
+- Evaluation bench: `run_evals.py --claude-md FILE` puts a `CLAUDE.md` in each question's work folder; the
+  grader ignores Markdown bold inside phrases.
+
+### Bench (French set, 3 campaigns)
+- 94 / 99 answers (95 %), 30 / 33 questions passed every time; with `examples/CLAUDE.md`, the 3 reproduction
+  questions pass 9 / 9.
+
 ## [0.3.0] — 2026-12-01
 
 First public version. Figures, an evaluation bench for the agent, optional access to local research documents,

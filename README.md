@@ -146,6 +146,11 @@ claude mcp add markov-ts -- markov-ts
 
 or commit a project-level `.mcp.json` (see [`examples/mcp.json`](examples/mcp.json)).
 
+Claude Code is a coding agent: asked to *reproduce* a paper, it may first look at the files of the current
+folder, then the web, before the markov-ts tools. Put [`examples/CLAUDE.md`](examples/CLAUDE.md) (four lines)
+in the folder you work from, or add its content to your own `CLAUDE.md`: it sends these questions to
+markov-ts. In the evaluation bench it took the reproduction questions from 4/9 to 9/9 successes.
+
 **Claude Desktop**: add the server to `claude_desktop_config.json` (see
 [`examples/claude_desktop_config.json`](examples/claude_desktop_config.json)), then restart Claude Desktop.
 
@@ -195,6 +200,7 @@ figure shown.
 python evals/run_evals.py                 # every question (uses your Claude account: about $4 for the set)
 python evals/run_evals.py --only Q25 Q14  # a few questions
 python evals/grade.py evals/results/<run> # re-grade without asking again
+python evals/run_evals.py --claude-md examples/CLAUDE.md   # with the recommended CLAUDE.md in each work folder
 ```
 
 Each run writes `rapport.md` (verdicts), `reponses.md` (full answers, to be read: the rules do not judge the

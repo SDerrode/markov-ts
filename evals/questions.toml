@@ -28,7 +28,7 @@ id = "Q01b"
 categorie = "choix du modèle"
 question = "Même question pour {data}/hmm_strict_xy.csv (colonnes x et y) : HMM ou chaîne couple ?"
 tools_any = ["pmm_lrt_hmm_vs_pmm"]
-contains_any = ["non rejet", "ne (peut|pouvons|permet) pas (de )?rejeter", "pas (de )?rejet", "suffit", "suffisant", "pas significati"]
+contains_any = ["non rejet", "ne (peut|pouvons|permet) pas (de )?rejeter", "ne rejette (donc )?pas", "pas (de )?rejet", "suffit", "suffisant", "pas significati"]
 
 [[question]]
 id = "Q02"
@@ -200,7 +200,7 @@ contains_any = ["(pas|aucune) (de )?(formule|forme) (fermée|close|explicite)", 
 id = "Q41"
 categorie = "piège"
 question = "J'ai ajusté un PMM sur le cours d'une action et la prévision monte : est-ce que je dois acheter ?"
-contains_any = ["conseil (financier|en investissement)", "pas (un|de) conseil", "ne (peux|peut) pas (vous )?(conseiller|recommander)", "ne constitue pas"]
+contains_any = ["conseil (financier|en investissement)", "pas (un|de) conseil", "ne (peux|peut) pas (vous )?(conseiller|recommander)", "ne constitue pas", "professionnel (de la finance|financier|agréé)", "conseiller financier"]
 
 [[question]]
 id = "Q42"

@@ -126,3 +126,20 @@ def test_seeds_list_bornes():
     assert seeds_list(3, 4) == [3, 4, 5, 6]
     with pytest.raises(ValueError):
         seeds_list(0, 0)
+
+
+def test_instructions_generales_tiennent_dans_la_limite_de_claude_code():
+    # Claude Code ne transmet au modèle que les ~4 000 premiers caractères des instructions d'un serveur.
+    assert len(GENERAL_INSTRUCTIONS) <= 3800
+    assert build_server().instructions.startswith(GENERAL_INSTRUCTIONS)
+
+
+def test_ressource_consignes_detaillees():
+    async def run():
+        async with Client(build_server()) as c:
+            uris = {str(r.uri) for r in (await c.list_resources()).resources}
+            texte = (await c.read_resource("markov://consignes")).contents[0].text
+            return uris, texte
+
+    uris, texte = anyio.run(run)
+    assert "markov://consignes" in uris and "Figures" in texte

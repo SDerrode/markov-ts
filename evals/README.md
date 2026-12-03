@@ -26,6 +26,7 @@ claude auth status                                   # claude doit être connect
 .venv/bin/python evals/run_evals.py --model opus     # un autre modèle
 .venv/bin/python evals/run_evals.py --questions evals/questions_en.toml     # jeu anglais
 .venv/bin/python evals/run_evals.py --questions evals/questions_intl.toml   # espagnol et arabe
+.venv/bin/python evals/run_evals.py --claude-md examples/CLAUDE.md       # avec le CLAUDE.md recommandé dans chaque dossier de travail
 .venv/bin/python evals/grade.py evals/results/<date> # recorriger sans relancer
 .venv/bin/python evals/aggregate.py evals/results/<d1> evals/results/<d2> …   # stabilité sur plusieurs campagnes
 ```
@@ -41,3 +42,9 @@ Coût : chaque question consomme des tokens de votre compte. `--budget` plafonne
 
 Limite : la correction repose sur des règles (motifs, valeurs). Elle détecte bien un mauvais outil, un chiffre
 faux ou un refus absent, mais pas une explication confuse. Lire `reponses.md` reste nécessaire.
+
+## Remarque : ne pas lancer trop de campagnes en parallèle
+
+Les questions de reproduction (QS1, QS2, QT1, Q26) lancent des calculs multiprocessus de plusieurs minutes.
+Cinq campagnes simultanées (15 reproductions à la fois) saturent la machine et font dépasser le délai de
+900 s ; trois campagnes de `--jobs 3` passent.

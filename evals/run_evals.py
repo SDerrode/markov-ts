@@ -38,7 +38,9 @@ def run_one(q: dict, run_dir: Path, mcp_cfg: Path, args: argparse.Namespace) -> 
     prompt = q["question"].replace("{data}", str(HERE / "data"))
     out = run_dir / "transcripts" / f"{q['id']}.jsonl"
     err = run_dir / "transcripts" / f"{q['id']}.stderr"
-    workdir = Path(tempfile.mkdtemp(prefix=f"markovts_{q['id']}_"))  # dossier vide : aucun CLAUDE.md de projet
+    workdir = Path(tempfile.mkdtemp(prefix=f"markovts_{q['id']}_"))  # dossier vide : aucun CLAUDE.md de projet…
+    if args.claude_md:  # … sauf si l'on teste celui que les README recommandent
+        shutil.copy(args.claude_md, workdir / "CLAUDE.md")
     cmd = [
         "claude", "-p", prompt,
         "--mcp-config", str(mcp_cfg), "--strict-mcp-config",
@@ -69,6 +71,8 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=3, help="questions en parallèle (défaut 3)")
     ap.add_argument("--budget", type=float, default=0.75, help="plafond de coût par question, en $ (défaut 0.75)")
     ap.add_argument("--timeout", type=int, default=900, help="délai maximal par question, en s (défaut 900)")
+    ap.add_argument("--claude-md", type=Path,
+                    help="CLAUDE.md à placer dans le dossier de travail de chaque question (défaut : aucun)")
     args = ap.parse_args()
 
     questions = load_questions(args.questions)
@@ -79,6 +83,8 @@ def main() -> None:
     run_dir = HERE / "results" / datetime.now().strftime("%Y%m%d-%H%M%S")
     (run_dir / "transcripts").mkdir(parents=True)
     shutil.copy(args.questions, run_dir / "questions.toml")  # la correction relit le jeu de la campagne
+    if args.claude_md:
+        shutil.copy(args.claude_md, run_dir / "CLAUDE.md")
     mcp_cfg = run_dir / "mcp.json"
     mcp_cfg.write_text(json.dumps({"mcpServers": {"markov-ts": {
         "type": "stdio", "command": server_command(), "args": [],
