@@ -110,6 +110,22 @@ figure in its answer. `MARKOV_TS_FIGURES` controls them:
 | `image` | the PNG is also attached to the tool result, so the agent sees it and the client can display it (about a thousand tokens per figure) |
 | `non` | no figures |
 
+### Choosing the active libraries
+
+By default every installed library is active. `MARKOV_TS_BACKENDS` restricts the list, for instance to keep
+a client that loads every tool description at each turn light (the 35 tools weigh about 11 000 tokens,
+`pmm_*` alone about 4 000):
+
+| Value | Effect |
+|---|---|
+| unset or empty | every installed library |
+| `pmm` | pmmforecast only |
+| `pkf,tmc` | awesomePKF and awesomeTMC (extras `pmm`, `pkf`, `pmc`, `tmc` or library names, separated by commas or spaces) |
+
+An excluded library is not imported and declares no tools; `markov://ecosysteme` lists it as disabled, so the
+agent can still point to it. `markov-ts --status` shows the result. Names it does not know are reported on
+stderr and ignored.
+
 ### Your own research documents (optional, local)
 
 The agent can also read your **unpublished manuscripts and reports** to ground its explanations in your own

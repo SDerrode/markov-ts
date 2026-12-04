@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **`MARKOV_TS_BACKENDS`** restricts the active libraries (`pmm`, `pkf`, `pmc`, `tmc` or library names,
+  comma- or space-separated; unset = every installed library). An excluded library is not imported and
+  declares no tools, which lightens clients that send every tool description at each turn; `markov://ecosysteme`
+  lists it as disabled, so the agent can still route to it.
+
 ### Changed
 - **Agent instructions fit Claude Code's limit.** Claude Code passes only the first ~4 000 characters of a
   server's instructions to the model; markov-ts's were ~12 000, so the per-library rules never reached it.

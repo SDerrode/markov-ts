@@ -143,3 +143,29 @@ def test_ressource_consignes_detaillees():
 
     uris, texte = anyio.run(run)
     assert "markov://consignes" in uris and "Figures" in texte
+
+
+def test_markov_ts_backends_restreint_les_bibliotheques(monkeypatch, capsys):
+    monkeypatch.setenv("MARKOV_TS_BACKENDS", "pmm, AwesomeTMC inconnue")
+    statuses = {s.name: s for s in discover()}
+    for name in ("awesomepkf", "awesomepmc"):
+        assert not statuses[name].available
+        assert "MARKOV_TS_BACKENDS" in statuses[name].reason
+    for name in ("pmmforecast", "awesometmc"):
+        assert "MARKOV_TS_BACKENDS" not in statuses[name].reason
+    assert "inconnue" in capsys.readouterr().err
+
+    async def run():
+        async with Client(build_server()) as c:
+            tools = {t.name for t in (await c.list_tools()).tools}
+            eco = (await c.read_resource("markov://ecosysteme")).contents[0].text
+            return tools, eco
+
+    tools, eco = anyio.run(run)
+    assert not any(t.startswith(("pkf_", "pmc_")) for t in tools)
+    assert "désactivée par MARKOV_TS_BACKENDS" in eco
+
+
+def test_markov_ts_backends_vide_active_tout(monkeypatch):
+    monkeypatch.setenv("MARKOV_TS_BACKENDS", " ")
+    assert all("MARKOV_TS_BACKENDS" not in s.reason for s in discover())

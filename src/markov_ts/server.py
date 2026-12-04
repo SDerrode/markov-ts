@@ -94,7 +94,8 @@ def _ecosystem(statuses: list[BackendStatus]) -> str:
         elif s.available:
             state = "**active**"
         else:
-            hint = f" (`pip install \"markov-ts[{s.extra}]\"`)" if s.extra else ""
+            disabled = s.reason.startswith("désactivée")
+            hint = f" (`pip install \"markov-ts[{s.extra}]\"`)" if s.extra and not disabled else ""
             state = f"inactive — {s.reason}{hint}"
         lines.append(f"| {dist} | {model} | {where} | {state} |")
     lines += [
@@ -112,7 +113,10 @@ def build_server() -> MCPServer:
         instructions += "\nBibliothèques actives : " + ", ".join(s.name for s in active) + "\n\n"
         instructions += "\n".join(s.module.INSTRUCTIONS for s in active)
     else:
-        instructions += "\nAucune bibliothèque n'est installée : seule la ressource markov://ecosysteme est disponible.\n"
+        instructions += (
+            "\nAucune bibliothèque n'est active (non installée ou exclue par MARKOV_TS_BACKENDS) : "
+            "seule la ressource markov://ecosysteme est disponible.\n"
+        )
     has_docs, _ = documents.available()
     if has_docs:
         instructions += "\n" + documents.INSTRUCTIONS
