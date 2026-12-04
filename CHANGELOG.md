@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Guided prompts for awesomePKF, awesomePMC and awesomeTMC** (pmmforecast already had two):
+  `pkf_choisir_filtre` (filter or smoother for a pairwise model, compared over several seeds),
+  `pkf_reproduire_tsp`, `pkf_reproduire_spl`, `pmc_classer_serie` (unsupervised classification with copulas),
+  `tmc_choisir_filtre` (AB constraint, exactness of IMM / GPB2, comparison) and `tmc_reproduire_tac`. Each
+  checks the scope first and routes to the right library, and the reproduction prompts compare with the
+  manuscript through `doc_read`.
 - **`MARKOV_TS_BACKENDS`** restricts the active libraries (`pmm`, `pkf`, `pmc`, `tmc` or library names,
   comma- or space-separated; unset = every installed library). An excluded library is not imported and
   declares no tools, which lightens clients that send every tool description at each turn; `markov://ecosysteme`

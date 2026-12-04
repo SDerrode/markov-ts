@@ -199,6 +199,43 @@ def register(mcp: MCPServer) -> None:
         """Filtre une série réelle (dim_y = 1) avec un modèle couple : E[X_n|Y_1..n] ; écrit un CSV."""
         return core.filter_observations(model, linear, y, y_path, y_column, filter, sigma_set, n_particles)
 
+    # ---------------------------------------------------------------- prompts
+
+    @mcp.prompt(title="Choisir un filtre ou un lisseur couple")
+    def pkf_choisir_filtre(description_probleme: str) -> str:
+        """Démarche guidée : filtre ou lisseur couple adapté à un modèle, comparaison sur plusieurs graines."""
+        return (
+            f"Voici mon problème : {description_probleme}\n\n"
+            "Aide-moi à choisir un filtre ou un lisseur de Kalman couple. Procède ainsi : (1) vérifie le champ "
+            "(états continus, modèle couple gaussien ; régimes → awesomeTMC, classes discrètes → awesomePMC, série 1D "
+            "à prévoir → pmmforecast) ; (2) pkf_list_models pour partir d'un modèle proche, ou un modèle linéaire "
+            "à la carte ; (3) modèle linéaire : le PKF est exact, et pkf_smooth compare les six lisseurs ; modèle non "
+            "linéaire : pkf_compare_filters (n_seeds ≥ 5), puis pkf_smooth_nonlinear pour le hors ligne ; (4) conclus "
+            "sur la moyenne ET l'écart-type entre graines, signale échecs et alertes, rappelle que EPKF, UPKF et PPF "
+            "sont des approximations, et cite l'article."
+        )
+
+    @mcp.prompt(title="Reproduire l'article TSP (filtres non linéaires)")
+    def pkf_reproduire_tsp(experience: str = "illustration") -> str:
+        """Reproduit une expérience de la section « Simulation Results » et la compare au manuscrit."""
+        return (
+            f"Reproduis l'expérience « {experience} » de l'article TSP sur les filtres de Kalman couples non linéaires "
+            "avec pkf_reproduce_tsp. Lis ensuite la section « Simulation Results » du manuscrit (doc_search puis "
+            "doc_read) et compare valeur par valeur en citant les valeurs lues ; distingue un écart dû aux graines "
+            "ou à l'environnement numérique d'une conclusion différente. Rappelle que l'article est soumis."
+        )
+
+    @mcp.prompt(title="Reproduire la lettre SPL (six lisseurs)")
+    def pkf_reproduire_spl(regime: str = "D") -> str:
+        """Reproduit un régime de stress de la lettre SPL et le compare au manuscrit."""
+        return (
+            f"Reproduis le régime {regime} de la lettre SPL sur les six lisseurs couples avec pkf_reproduce_spl. Lis "
+            "ensuite la section « Accuracy against an exact reference » du manuscrit (doc_search puis doc_read) et "
+            "compare valeur par valeur en citant les valeurs lues. Les erreurs proches de l'arrondi dépendent de "
+            "l'environnement numérique (champ « lecture ») : dis si un écart change la conclusion. Rappelle que la "
+            "lettre est soumise."
+        )
+
     @mcp.resource("markov://awesomepkf/readme", title="README de awesomePKF", mime_type="text/markdown")
     def pkf_readme() -> str:
         """README complet de awesomePKF : modèles, hypothèses, algorithmes, limites (source des explications)."""

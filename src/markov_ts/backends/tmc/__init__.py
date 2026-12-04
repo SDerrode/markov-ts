@@ -130,6 +130,31 @@ def register(mcp: MCPServer) -> None:
         """Filtre des observations réelles : E[X_n|Y_1..n], probabilités des régimes ; écrit un CSV."""
         return core.filter_data(model, custom, y, y_path, method)
 
+    # ---------------------------------------------------------------- prompts
+
+    @mcp.prompt(title="Choisir un filtre pour un système à sauts")
+    def tmc_choisir_filtre(description_systeme: str) -> str:
+        """Démarche guidée : exactitude du filtre, comparaison exact / GPB2 / IMM / RBPF sur plusieurs graines."""
+        return (
+            f"Voici mon système : {description_systeme}\n\n"
+            "Aide-moi à choisir un filtre pour ce système à sauts. Procède ainsi : (1) vérifie le champ (état continu "
+            "avec changements de régime ; sans régime → awesomePKF ou pmmforecast) ; (2) tmc_list_models pour partir "
+            "d'un modèle proche, ou un modèle à la carte ; (3) tmc_describe_model : contrainte AB (filtre exact rapide) "
+            "et domaines d'exactitude d'IMM et de GPB2 ; (4) tmc_compare_filters (n_seeds ≥ 5) : MSE, erreur de "
+            "régime, temps, écart au filtre exact ; (5) tmc_filter sur les données réelles avec le filtre retenu. "
+            "Conclus sur la moyenne ET l'écart-type entre graines, rappelle que l'oracle n'est qu'une borne, et cite "
+            "l'article et le DOI du logiciel."
+        )
+
+    @mcp.prompt(title="Reproduire l'article TAC (section V)")
+    def tmc_reproduire_tac(famille: str = "toutes") -> str:
+        """Reproduit les sections V-A à V-C de l'article TAC et les compare au manuscrit."""
+        return (
+            f"Reproduis la section V de l'article TAC (familles : {famille}) avec tmc_reproduce_tac. Lis ensuite la "
+            "section des résultats du manuscrit (doc_search puis doc_read) et compare valeur par valeur en citant les "
+            "valeurs lues. Précise que la section V-D n'est pas couverte et que l'article est soumis."
+        )
+
     @mcp.resource("markov://awesometmc/readme", title="README de awesomeTMC", mime_type="text/markdown")
     def tmc_readme() -> str:
         """README complet de awesomeTMC : modèles, hypothèses, algorithmes, limites (source des explications)."""

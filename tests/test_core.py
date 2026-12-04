@@ -169,3 +169,28 @@ def test_markov_ts_backends_restreint_les_bibliotheques(monkeypatch, capsys):
 def test_markov_ts_backends_vide_active_tout(monkeypatch):
     monkeypatch.setenv("MARKOV_TS_BACKENDS", " ")
     assert all("MARKOV_TS_BACKENDS" not in s.reason for s in discover())
+
+
+def test_prompts_guides_des_bibliotheques_actives():
+    async def run():
+        async with Client(build_server()) as c:
+            prompts = {p.name: p for p in (await c.list_prompts()).prompts}
+            texts = {}
+            for name, arg in (("pkf_choisir_filtre", "description_probleme"), ("pmc_classer_serie", "description_donnees"),
+                              ("tmc_choisir_filtre", "description_systeme")):
+                if name in prompts:
+                    res = await c.get_prompt(name, {arg: "une série de test"})
+                    texts[name] = res.messages[0].content.text
+            return prompts, texts
+
+    prompts, texts = anyio.run(run)
+    expected = {
+        "awesomepkf": {"pkf_choisir_filtre", "pkf_reproduire_tsp", "pkf_reproduire_spl"},
+        "awesomepmc": {"pmc_classer_serie"},
+        "awesometmc": {"tmc_choisir_filtre", "tmc_reproduire_tac"},
+    }
+    for s in discover():
+        if s.name in expected:
+            assert (expected[s.name] <= set(prompts)) == s.available, s.name
+    for text in texts.values():
+        assert "une série de test" in text

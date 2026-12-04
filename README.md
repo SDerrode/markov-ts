@@ -96,7 +96,9 @@ Run `markov-ts --status` to see which backends are active.
 | `pmm_reproduce_table1` | Reproduces Table 1 of the CMCSI 2023 paper |
 
 Every backend also exposes `markov://<library>/readme` and `markov://<library>/citation` **resources**. The
-server exposes `markov://ecosysteme` and two **prompts** (`choisir_modele`, `reproduire_article`).
+server exposes `markov://ecosysteme` and guided **prompts**: pmmforecast `choisir_modele`, `reproduire_article`;
+awesomePKF `pkf_choisir_filtre`, `pkf_reproduire_tsp`, `pkf_reproduire_spl`; awesomePMC `pmc_classer_serie`;
+awesomeTMC `tmc_choisir_filtre`, `tmc_reproduire_tac`.
 
 ### Figures
 

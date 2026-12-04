@@ -125,6 +125,22 @@ def register(mcp: MCPServer) -> None:
         """Prévision à 1..horizon pas : moyenne, écart-type, probabilités des classes (modèle à classes)."""
         return core.forecast(model, model_toml, y, y_path, horizon)
 
+    # ---------------------------------------------------------------- prompts
+
+    @mcp.prompt(title="Classer une série en états cachés")
+    def pmc_classer_serie(description_donnees: str) -> str:
+        """Démarche guidée : classification non supervisée d'une série en K classes avec un modèle à copules."""
+        return (
+            f"Voici mes données : {description_donnees}\n\n"
+            "Aide-moi à les classer en états cachés discrets. Procède ainsi : (1) vérifie le champ (classes discrètes ; "
+            "état continu → awesomePKF ou pmmforecast, régimes d'un état continu → awesomeTMC) ; (2) pmc_list_models "
+            "et pmc_get_model pour choisir un modèle initial (nombre de classes, HMC ou PMC, marges) ; (3) pmc_estimate "
+            "(ICE, sélection des copules ; fit_margins=true si les marges sont incertaines) ; (4) pmc_classify avec le "
+            "modèle estimé, taux d'erreur si les vraies classes sont connues. Conclus en nommant le modèle initial, en "
+            "rappelant que le résultat en dépend et que les classes ne sont définies qu'à une permutation près, et "
+            "cite l'article."
+        )
+
     @mcp.resource("markov://awesomepmc/readme", title="README de awesomePMC", mime_type="text/markdown")
     def pmc_readme() -> str:
         """README complet de awesomePMC : modèles, hypothèses, algorithmes, limites (source des explications)."""
