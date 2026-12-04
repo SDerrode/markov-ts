@@ -4,9 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] — 2026-12-04
 
 ### Added
+- **`codemeta.json`** (CodeMeta 3.0), as in the four libraries: HAL pre-fills the software record from it.
+  `server.json` declares `MARKOV_TS_BACKENDS` and `MARKOV_TS_CORPUS`. A test keeps the version of
+  `CITATION.cff`, `server.json` and `codemeta.json` in step with `markov_ts.__version__`.
 - **Guided prompts for awesomePKF, awesomePMC and awesomeTMC** (pmmforecast already had two):
   `pkf_choisir_filtre` (filter or smoother for a pairwise model, compared over several seeds),
   `pkf_reproduire_tsp`, `pkf_reproduire_spl`, `pmc_classer_serie` (unsupervised classification with copulas),

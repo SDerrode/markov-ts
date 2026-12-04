@@ -30,3 +30,6 @@ evals/results/
 # Research corpus built from local manuscripts (not for publication) and its source list
 corpus/
 corpus_sources.toml
+
+# Lock file of the local development environment (the package pins nothing)
+uv.lock

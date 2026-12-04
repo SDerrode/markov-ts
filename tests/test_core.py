@@ -194,3 +194,20 @@ def test_prompts_guides_des_bibliotheques_actives():
             assert (expected[s.name] <= set(prompts)) == s.available, s.name
     for text in texts.values():
         assert "une série de test" in text
+
+
+def test_les_metadonnees_suivent_la_version():
+    import json
+    import re
+    from pathlib import Path
+
+    from markov_ts import __version__
+
+    root = Path(__file__).resolve().parents[1]
+    server = json.loads((root / "server.json").read_text(encoding="utf-8"))
+    assert server["version"] == __version__
+    assert all(p["version"] == __version__ for p in server["packages"])
+    codemeta = json.loads((root / "codemeta.json").read_text(encoding="utf-8"))
+    assert codemeta["version"] == codemeta["softwareVersion"] == __version__
+    cff = (root / "CITATION.cff").read_text(encoding="utf-8")
+    assert re.search(rf'^version: "{re.escape(__version__)}"$', cff, re.M)

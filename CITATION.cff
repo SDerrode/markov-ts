@@ -1,4 +1,4 @@
-# Citation metadata for markov-ts — keep in step with .zenodo.json (2026-12-01).
+# Citation metadata for markov-ts — keep in step with .zenodo.json and codemeta.json (2026-12-04).
 cff-version: 1.2.0
 title: "markov-ts — an AI agent for hidden, pairwise and triplet Markov chains on signals and time series"
 message: >-
@@ -12,8 +12,8 @@ authors:
     orcid: "https://orcid.org/0000-0002-2865-2057"
 repository-code: "https://github.com/SDerrode/markov-ts"
 license: AGPL-3.0-or-later
-version: "0.3.0"
-date-released: "2026-12-01"
+version: "0.4.0"
+date-released: "2026-12-04"
 keywords:
   - Model Context Protocol
   - AI agent
