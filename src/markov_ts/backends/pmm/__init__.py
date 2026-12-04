@@ -16,7 +16,7 @@ from ...tooling import Column, Series, SeriesPath, explain
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
 
-P = Annotated[float, Field(description="Paramètre du PMM (covariance), voir pmm_check_model.")]
+P = float  # paramètre (a, b, c, d ou e) du PMM : sens donné par pmm_check_model et markov://pmmforecast/notation
 
 NAME = "pmmforecast"
 DISTRIBUTION = "pmmforecast"
@@ -105,15 +105,14 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool(title="Modèles PMM de référence")
     @explain
     def pmm_reference_models() -> dict[str, Any]:
-        """Liste les tuples (a, b, c, d, e) canoniques de pmmforecast (article §1, HMM strict, etc.) et leur justification."""
+        """Tuples (a,b,c,d,e) de référence (article, HMM strict…) et leur justification."""
         return core.reference_models()
 
 
     @mcp.tool(title="Vérifier un modèle PMM")
     @explain
     def pmm_check_model(a: P, b: P, c: P, d: P, e: P) -> dict[str, Any]:
-        """Vérifie qu'un tuple (a,b,c,d,e) définit un PMM valide. Renvoie la matrice de transition A, la covariance
-        du bruit, le rayon spectral, si c'est un HMM, et la projection HMM (c=ab², d=e=ab)."""
+        """Valide un PMM (a,b,c,d,e) : matrice A, covariance du bruit, rayon spectral, HMM ou non, projection HMM."""
         return core.check_model(a, b, c, d, e)
 
 
@@ -124,8 +123,7 @@ def register(mcp: MCPServer) -> None:
         n_samples: Annotated[int, Field(ge=2, le=5_000_000)] = 500,
         seed: int | None = 0,
     ) -> dict[str, Any]:
-        """Simule une trajectoire (X_n, Y_n) d'un PMM. Écrit un CSV (colonnes x, y) et renvoie son chemin,
-        les covariances empiriques et, si la série est courte, les valeurs."""
+        """Simule (X_n, Y_n) d'un PMM ; écrit un CSV (x, y) et renvoie son chemin et les covariances empiriques."""
         return core.simulate(a, b, c, d, e, n_samples, seed)
 
 
@@ -138,12 +136,12 @@ def register(mcp: MCPServer) -> None:
         x: Series = None,
         x_path: SeriesPath = None,
         x_column: Column = None,
-        method: Annotated[str, Field(description="'auto', 'moments', 'mle' (X et Y requis) ou 'mle_y_only' (Y seul, tolère les trous).")] = "auto",
-        n_restarts: Annotated[int, Field(ge=1, le=50, description="Redémarrages pour mle_y_only.")] = 5,
+        method: Annotated[str, Field(description="auto, moments, mle (X et Y) ou mle_y_only (Y seul, trous permis).")] = "auto",
+        n_restarts: Annotated[int, Field(ge=1, le=50)] = 5,
         alpha: float = 0.05,
     ) -> dict[str, Any]:
-        """Estime (a,b,c,d,e) à partir des données. Avec X et Y : maximum de vraisemblance joint, erreurs standard
-        et intervalles de confiance. Avec Y seul : vraisemblance de Kalman (identifiabilité faible, voir le résultat)."""
+        """Estime (a,b,c,d,e). X et Y : maximum de vraisemblance, erreurs standard, IC. Y seul : vraisemblance de
+        Kalman, paramètres faiblement identifiables."""
         return core.fit(y, y_path, y_column, x, x_path, x_column, method, n_restarts, alpha)
 
 
@@ -156,12 +154,12 @@ def register(mcp: MCPServer) -> None:
         y_path: SeriesPath = None,
         x_column: Column = None,
         y_column: Column = None,
-        n_bootstrap: Annotated[int, Field(ge=0, le=2000, description="0 = p-valeur χ² seule ; ≥ 200 conseillé si la série est courte (plus lent).")] = 0,
+        n_bootstrap: Annotated[int, Field(ge=0, le=2000, description="0 = χ² seul ; ≥ 200 si la série est courte.")] = 0,
         alpha: float = 0.05,
         seed: int = 0,
     ) -> dict[str, Any]:
-        """Test du rapport de vraisemblance : H0 = HMM classique contre H1 = chaîne de Markov couple (PMM).
-        Exige X et Y observés. Renvoie la statistique, la p-valeur (χ²(3) et, en option, bootstrap), AIC/BIC et la décision."""
+        """Test du rapport de vraisemblance HMM (H0) contre PMM (H1), X et Y observés : statistique, p-valeur
+        (χ²(3), bootstrap en option), AIC/BIC, décision."""
         return core.lrt_hmm_vs_pmm(x, y, x_path, y_path, x_column, y_column, n_bootstrap, alpha, seed)
 
 
@@ -178,7 +176,7 @@ def register(mcp: MCPServer) -> None:
         n_lags: int = 10,
         alpha: float = 0.05,
     ) -> dict[str, Any]:
-        """Diagnostics d'un PMM ajusté sur (X, Y) : Ljung-Box (autocorrélation) et Jarque-Bera (normalité) des innovations blanchies."""
+        """Adéquation d'un PMM ajusté sur (X, Y) : Ljung-Box et Jarque-Bera des innovations blanchies."""
         return core.diagnostics(a, b, c, d, e, x, y, x_path, y_path, x_column, y_column, n_lags, alpha)
 
 
@@ -187,8 +185,8 @@ def register(mcp: MCPServer) -> None:
     def pmm_normality_check(
         y: Series = None, y_path: SeriesPath = None, y_column: Column = None, n_lags: int = 10, alpha: float = 0.05
     ) -> dict[str, Any]:
-        """Premier examen d'une série seule : asymétrie, kurtosis, Jarque-Bera, Ljung-Box, autocorrélation à l'ordre 1.
-        Sert à juger si un modèle gaussien (PMM) est raisonnable, ou s'il faut des copules (awesomePMC)."""
+        """Premier examen d'une série : asymétrie, kurtosis, Jarque-Bera, Ljung-Box, ACF(1). Gaussien (PMM)
+        raisonnable, ou copules (awesomePMC) ?"""
         return core.normality_check(y, y_path, y_column, n_lags, alpha)
 
 
@@ -196,10 +194,9 @@ def register(mcp: MCPServer) -> None:
     @explain
     def pmm_filter(
         a: P, b: P, c: P, d: P, e: P, y: Series = None, y_path: SeriesPath = None, y_column: Column = None,
-        params_from_y_only: Annotated[bool, Field(description="true si (a,b,c,d,e) viennent de pmm_fit en mle_y_only : X n'est alors pas renvoyé (non interprétable).")] = False,
+        params_from_y_only: Annotated[bool, Field(description="true si les paramètres viennent de mle_y_only (X non renvoyé).")] = False,
     ) -> dict[str, Any]:
-        """Filtre bayésien exact E[X_n | Y_1..n] et Var[X_n | Y_1..n] pour un PMM donné. Gère les valeurs manquantes
-        (null) et renvoie leur prédiction. Écrit un CSV."""
+        """Filtre exact E[X_n|Y_1..n], Var[X_n|Y_1..n] ; prédit les valeurs manquantes ; écrit un CSV."""
         return core.filter_series(a, b, c, d, e, y, y_path, y_column, params_from_y_only)
 
 
@@ -212,10 +209,9 @@ def register(mcp: MCPServer) -> None:
         y_path: SeriesPath = None,
         y_column: Column = None,
         level: Annotated[float, Field(gt=0, lt=1)] = 0.95,
-        params_from_y_only: Annotated[bool, Field(description="true si (a,b,c,d,e) viennent de pmm_fit en mle_y_only : X n'est alors pas renvoyé (non interprétable).")] = False,
+        params_from_y_only: Annotated[bool, Field(description="true si les paramètres viennent de mle_y_only (X non renvoyé).")] = False,
     ) -> dict[str, Any]:
-        """Prévision à 1..horizon pas de Y (à l'échelle d'origine) et de X, avec intervalles de prévision gaussiens.
-        Tolère des valeurs manquantes dans l'historique."""
+        """Prévision de Y (échelle d'origine) et de X à 1..horizon pas, avec intervalles ; trous permis."""
         return core.forecast(a, b, c, d, e, horizon, y, y_path, y_column, level, params_from_y_only)
 
 
@@ -227,19 +223,19 @@ def register(mcp: MCPServer) -> None:
         start_predict_index: int = 40,
         compare_with_hmm: bool = True,
     ) -> dict[str, Any]:
-        """MSE théorique exacte (forme fermée, éq. 18–24 de l'article) du filtre puis du prédicteur PMM, et surcoût
-        d'un filtre HMM mal spécifié (projection c=ab², d=e=ab). Aucune simulation."""
+        """MSE exacte du filtre et du prédicteur PMM (éq. 18–24 de l'article, sans simulation) et surcoût d'un
+        filtre HMM mal spécifié."""
         return core.theoretical_mse(a, b, c, d, e, n_samples, start_predict_index, compare_with_hmm)
 
 
     @mcp.tool(title="Reproduire la Table 1 de l'article")
     @explain
     def pmm_reproduce_table1(
-        n_exp: Annotated[int, Field(ge=0, le=100_000, description="Expériences Monte-Carlo (0 = forme fermée seule). ~5 000 ≈ 12 s.")] = 1000,
+        n_exp: Annotated[int, Field(ge=0, le=100_000, description="Expériences Monte-Carlo (0 = forme fermée seule ; 5 000 ≈ 12 s).")] = 1000,
         seed0: int = 0,
     ) -> dict[str, Any]:
-        """Reproduit la Table 1 de l'article IEEE CMCSI 2023 (MSE de prédiction HMM 0,817 contre PMM 0,575),
-        en forme fermée et par Monte-Carlo."""
+        """Reproduit la Table 1 de l'article IEEE CMCSI 2023 (MSE de prédiction HMM contre PMM), en forme fermée
+        et par Monte-Carlo ; compare au manuscrit avec doc_read."""
         return core.reproduce_table1(n_exp, seed0)
 
     # ---------------------------------------------------------------- prompts

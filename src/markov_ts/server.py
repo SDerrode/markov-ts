@@ -13,6 +13,7 @@ from mcp.server.mcpserver import MCPServer
 
 from . import __version__, documents
 from .backends import BackendStatus, discover
+from .tooling import compact_tool_schemas
 
 # Claude Code passes only the first ~4 000 characters of a server's instructions to the model: everything that
 # must always be seen stays in GENERAL_INSTRUCTIONS (test_core checks its length); the details (per-library
@@ -144,6 +145,7 @@ def build_server() -> MCPServer:
         s.module.register(server)
     if has_docs:
         documents.register(server)
+    compact_tool_schemas(server)
     return server
 
 

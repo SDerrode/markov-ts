@@ -51,12 +51,32 @@ def package_readme(distribution: str) -> str:
     return text or f"(README de {distribution} indisponible dans les métadonnées du paquet.)"
 
 
-Series = Annotated[
-    list[float | None] | None,
-    Field(description="Valeurs de la série (null = valeur manquante). Alternative : le chemin d'un fichier."),
-]
-SeriesPath = Annotated[str | None, Field(description="Chemin d'un fichier .csv/.tsv/.txt/.npy contenant la série.")]
-Column = Annotated[
-    str | int | None,
-    Field(description="Colonne (nom ou indice) dans le fichier ; par défaut la dernière colonne numérique."),
-]
+Series = Annotated[list[float | None] | None, Field(description="Valeurs (null = manquante), ou bien *_path.")]
+SeriesPath = Annotated[str | None, Field(description="Fichier .csv/.tsv/.txt/.npy.")]
+Column = Annotated[str | int | None, Field(description="Colonne du fichier (nom ou indice ; défaut : dernière numérique).")]
+
+
+def _drop_titles(schema: Any) -> None:
+    """Retire les « title » que pydantic génère (« Y Path »…) : ils doublent le nom du paramètre."""
+    if not isinstance(schema, dict):
+        return
+    if isinstance(schema.get("title"), str):
+        del schema["title"]
+    for key in ("properties", "$defs"):
+        for sub in (schema.get(key) or {}).values():
+            _drop_titles(sub)
+    for key in ("anyOf", "oneOf", "allOf"):
+        for sub in schema.get(key) or []:
+            _drop_titles(sub)
+    _drop_titles(schema.get("items"))
+
+
+def compact_tool_schemas(server: Any) -> None:
+    """Allège les schémas d'entrée envoyés au client (chaque token compte à chaque tour pour certains clients).
+
+    La validation des arguments passe par le modèle pydantic de l'outil, pas par ce schéma : rien ne change
+    côté appel. Sans effet si l'API interne du SDK change (le test de taille le signalerait).
+    """
+    manager = getattr(server, "_tool_manager", None)
+    for tool in manager.list_tools() if manager is not None else []:
+        _drop_titles(getattr(tool, "parameters", None))
