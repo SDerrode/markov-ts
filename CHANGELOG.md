@@ -13,13 +13,13 @@ All notable changes to this project are documented here. The format follows
   lists it as disabled, so the agent can still route to it.
 
 ### Changed
-- **Lighter tool descriptions.** The `pmm_*` tools weigh 11 050 characters instead of 16 510 (−33 %):
-  shorter docstrings and parameter descriptions, no description repeated on each of `a`–`e`, no manuscript
-  values in `pmm_reproduce_table1` (the agent reads them with `doc_read`). The auto-generated `title` of every
-  parameter is dropped from all input schemas (arguments are still validated by the tools' pydantic models),
-  and the shared series parameters (`*`, `*_path`, `*_column`) have shorter descriptions: the whole server goes
-  from ~44 700 to ~36 400 characters of tool descriptions. pmmforecast questions of the bench: 8 / 8 French,
-  2 / 2 English.
+- **Lighter tool descriptions.** Shorter docstrings and parameter descriptions, no description repeated on
+  every parameter of the same kind, no manuscript values in the reproduction tools (the agent reads them with
+  `doc_read`), and the auto-generated `title` of every parameter dropped from all input schemas (arguments are
+  still validated by the tools' pydantic models). Characters of tool descriptions: `pmm_*` 16 510 → 11 050,
+  `pkf_*` 12 840 → 9 720, `pmc_*` 7 090 → 5 600, `tmc_*` 6 490 → 5 300; whole server ~44 700 → ~33 300
+  (~11 200 → ~8 300 tokens). Bench on the questions that use these tools: pmmforecast 10 / 10, awesomePKF
+  14 / 14 (French, English, Spanish, Arabic), awesomePMC and awesomeTMC 8 / 8.
 - **Agent instructions fit Claude Code's limit.** Claude Code passes only the first ~4 000 characters of a
   server's instructions to the model; markov-ts's were ~12 000, so the per-library rules never reached it.
   The mandatory rules are now a compact block of under 3 800 characters (checked by a test), first; the

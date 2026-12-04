@@ -44,12 +44,12 @@ Fondements : W. Pieczynski, Pairwise Markov chains, IEEE TPAMI 25(5), 2003, doi:
 copules dans les chaînes de Markov : N. Brunel, W. Pieczynski, Signal Processing 85 (2005), doi:10.1016/j.sigpro.2005.01.018.
 """
 
-Model = Annotated[str | None, Field(description="Nom d'un modèle fourni (voir pmc_list_models) ou chemin d'un fichier .toml.")]
-ModelToml = Annotated[str | None, Field(description="Texte TOML complet d'un modèle (alternative à 'model').")]
-YList = Annotated[list[float | None] | None, Field(description="Observations 1D (null = manquant). Pour d > 1, utiliser y_path.")]
-YPath = Annotated[str | None, Field(description="CSV contenant une colonne Y (ou Y1..Yd).")]
-XTrue = Annotated[list[int] | None, Field(description="Vraies classes, si connues : le taux d'erreur est alors calculé.")]
-XPath = Annotated[str | None, Field(description="CSV contenant une colonne X (vraies classes).")]
+Model = Annotated[str | None, Field(description="Modèle fourni (pmc_list_models) ou chemin .toml.")]
+ModelToml = Annotated[str | None, Field(description="Modèle en TOML (au lieu de model).")]
+YList = Annotated[list[float | None] | None, Field(description="Observations 1D (null = manquant) ; d > 1 : y_path.")]
+YPath = Annotated[str | None, Field(description="CSV (colonne Y ou Y1..Yd).")]
+XTrue = Annotated[list[int] | None, Field(description="Vraies classes, pour le taux d'erreur.")]
+XPath = Annotated[str | None, Field(description="CSV (colonne X des vraies classes).")]
 
 
 def available() -> tuple[bool, str]:
@@ -70,13 +70,13 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool(title="Modèles PMC fournis")
     @explain
     def pmc_list_models() -> dict[str, Any]:
-        """Liste les modèles TOML fournis avec awesomePMC (HMC-IN, HMC-DN, PMC à copules, SP-2016 GICE…)."""
+        """Modèles TOML fournis (HMC-IN, HMC-DN, PMC à copules, SP-2016 GICE…)."""
         return core.list_models()
 
     @mcp.tool(title="Lire un modèle PMC")
     @explain
     def pmc_get_model(model: Annotated[str, Field(description="Nom d'un modèle fourni ou chemin .toml.")]) -> dict[str, Any]:
-        """Renvoie le TOML et un résumé (variante, marges, copules, loi a priori) d'un modèle."""
+        """TOML et résumé (variante, marges, copules, loi a priori) d'un modèle."""
         return core.get_model(model)
 
     @mcp.tool(title="Simuler une chaîne PMC/HMC")
@@ -85,7 +85,7 @@ def register(mcp: MCPServer) -> None:
         model: Model = None, model_toml: ModelToml = None,
         N: Annotated[int, Field(ge=2, le=1_000_000)] = 1000, seed: int | None = 0,
     ) -> dict[str, Any]:
-        """Simule (X_n, Y_n) : classes cachées et observations. Écrit un CSV (colonnes n, X, Y)."""
+        """Simule classes cachées X_n et observations Y_n ; écrit un CSV (n, X, Y)."""
         return core.simulate(model, model_toml, N, seed)
 
     @mcp.tool(title="Classer une série (MPM)")
@@ -94,26 +94,25 @@ def register(mcp: MCPServer) -> None:
         model: Model = None, model_toml: ModelToml = None,
         y: YList = None, y_path: YPath = None, x_true: XTrue = None, x_path: XPath = None,
     ) -> dict[str, Any]:
-        """Classification bayésienne (MPM) d'une série avec un modèle donné. Probabilités a posteriori de chaque
-        classe, valeurs manquantes intégrées exactement, et taux d'erreur si les vraies classes sont fournies."""
+        """Classification bayésienne MPM : probabilités a posteriori des classes (trous permis), taux d'erreur si
+        x_true."""
         return core.classify(model, model_toml, y, y_path, x_true, x_path)
 
     @mcp.tool(title="Estimer un modèle PMC (non supervisé)")
     @explain
     def pmc_estimate(
-        model: Annotated[str | None, Field(description="Modèle initial : nom fourni ou chemin .toml.")] = None,
+        model: Annotated[str | None, Field(description="Modèle initial (nom ou .toml).")] = None,
         model_toml: Annotated[str | None, Field(description="Modèle initial en TOML.")] = None,
         y: YList = None, y_path: YPath = None,
-        algorithm: Annotated[str, Field(description="'ice' (Iterative Conditional Estimation) ou 'sem' (Stochastic EM).")] = "ice",
+        algorithm: Annotated[str, Field(description="ice ou sem (Stochastic EM).")] = "ice",
         max_iter: Annotated[int, Field(ge=1, le=500)] = 30,
-        fit_margins: Annotated[bool | None, Field(description="Réestimer aussi les marges (et choisir leur famille si le TOML propose des candidates, à la GICE). Si omis : clé fit_margins de la section [ice] (ou [sem]) du TOML, sinon False, c'est-à-dire marges figées aux valeurs initiales. Le résultat l'indique dans 'marges_reestimees'.")] = None,
-        copula_candidates: Annotated[list[str] | None, Field(description="Familles de copules candidates, par ex. ['Gauss','GH','Clayton','Frank'].")] = None,
+        fit_margins: Annotated[bool | None, Field(description="Réestimer les marges (et leur famille, à la GICE). Omis : clé fit_margins du TOML, sinon non.")] = None,
+        copula_candidates: Annotated[list[str] | None, Field(description="Copules candidates, ex. ['Gauss','GH','Clayton','Frank'].")] = None,
         x_true: XTrue = None, x_path: XPath = None,
         seed: int = 0,
     ) -> dict[str, Any]:
-        """Estimation non supervisée (ICE ou SEM) à partir des seules observations, avec sélection automatique des
-        copules (et des marges si fit_margins). Renvoie le modèle estimé en TOML, les copules retenues et la
-        trajectoire de la log-vraisemblance."""
+        """Estimation non supervisée (ICE, SEM) depuis les observations, avec choix des copules (et des marges si
+        fit_margins) : modèle TOML, copules retenues, log-vraisemblance."""
         return core.estimate(model, model_toml, y, y_path, algorithm, max_iter, fit_margins, copula_candidates, x_true, x_path, seed)
 
     @mcp.tool(title="Prévoir avec un modèle PMC")
@@ -123,7 +122,7 @@ def register(mcp: MCPServer) -> None:
         y: YList = None, y_path: YPath = None,
         horizon: Annotated[int, Field(ge=1, le=1000)] = 5,
     ) -> dict[str, Any]:
-        """Prévision à 1..horizon pas : moyenne, écart-type et probabilités des classes futures."""
+        """Prévision à 1..horizon pas : moyenne, écart-type, probabilités des classes (modèle à classes)."""
         return core.forecast(model, model_toml, y, y_path, horizon)
 
     @mcp.resource("markov://awesomepmc/readme", title="README de awesomePMC", mime_type="text/markdown")
