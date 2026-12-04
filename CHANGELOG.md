@@ -22,6 +22,7 @@ All notable changes to this project are documented here. The format follows
   lists it as disabled, so the agent can still route to it.
 
 ### Changed
+- **Development status Beta** (was Alpha) on PyPI.
 - **Lighter tool descriptions.** Shorter docstrings and parameter descriptions, no description repeated on
   every parameter of the same kind, no manuscript values in the reproduction tools (the agent reads them with
   `doc_read`), and the auto-generated `title` of every parameter dropped from all input schemas (arguments are
