@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -52,10 +53,14 @@ def run_one(q: dict, run_dir: Path, mcp_cfg: Path, args: argparse.Namespace) -> 
     ]
     if args.model:
         cmd += ["--model", args.model]
+    # Le serveur importe les quatre bibliothèques (3 à 4 s au repos) : sous la charge de plusieurs campagnes, le
+    # délai de connexion MCP par défaut de Claude Code est dépassé et le serveur est déclaré « failed ».
+    env = {**os.environ, "MCP_TIMEOUT": os.environ.get("MCP_TIMEOUT", "120000")}
     t0 = time.time()
     with out.open("w") as fo, err.open("w") as fe:
         try:
-            rc = subprocess.run(cmd, cwd=workdir, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, timeout=args.timeout).returncode
+            rc = subprocess.run(cmd, cwd=workdir, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, timeout=args.timeout,
+                                env=env).returncode
         except subprocess.TimeoutExpired:
             rc = -9
     shutil.rmtree(workdir, ignore_errors=True)

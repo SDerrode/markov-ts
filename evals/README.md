@@ -48,3 +48,9 @@ faux ou un refus absent, mais pas une explication confuse. Lire `reponses.md` re
 Les questions de reproduction (QS1, QS2, QT1, Q26) lancent des calculs multiprocessus de plusieurs minutes.
 Cinq campagnes simultanées (15 reproductions à la fois) saturent la machine et font dépasser le délai de
 900 s ; trois campagnes de `--jobs 3` passent.
+
+Même avec trois campagnes, une question lancée pendant ces calculs peut trouver le serveur non démarré : il
+importe les quatre bibliothèques (3 à 4 s au repos, bien plus sur une machine saturée). Le correcteur l'indique
+(« serveur markov-ts failed au démarrage ») et `run_evals.py` laisse 120 s au serveur (`MCP_TIMEOUT`, modifiable
+dans l'environnement), ce qui ne suffit pas toujours sous la plus forte charge. Rejouer seules les questions concernées (`--only`). N'exécuter aucune commande `uv run`
+pendant une campagne : elle peut réinstaller le paquet en mode éditable sous les pieds du serveur.

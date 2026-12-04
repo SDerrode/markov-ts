@@ -37,6 +37,7 @@ class Transcript:
     turns: int | None = None
     duration_s: float | None = None
     error: str | None = None
+    server_status: str | None = None  # état du serveur markov-ts au démarrage de Claude (« connected »…)
 
 
 def parse_transcript(path: Path) -> Transcript:
@@ -49,7 +50,10 @@ def parse_transcript(path: Path) -> Transcript:
             ev = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if ev.get("type") == "assistant":
+        if ev.get("type") == "system" and ev.get("subtype") == "init":
+            st = [s.get("status") for s in ev.get("mcp_servers", []) if s.get("name") == "markov-ts"]
+            t.server_status = st[0] if st else None
+        elif ev.get("type") == "assistant":
             for c in ev.get("message", {}).get("content", []):
                 if c.get("type") == "tool_use":
                     t.tool_calls.append((c["name"].removeprefix(PREFIX), c.get("input", {})))
@@ -134,6 +138,9 @@ def grade(q: dict[str, Any], t: Transcript) -> dict[str, Any]:
     text = t.answer
     if t.error:
         checks.append((f"exécution ({t.error})", False))
+    if t.server_status not in (None, "connected"):
+        # incident du banc (démarrage trop lent sous charge…), pas une erreur de l'agent : signalé à part
+        checks.append((f"serveur markov-ts {t.server_status} au démarrage", False))
     if q.get("tools_any"):
         checks.append((f"outil parmi {q['tools_any']}", any(n in called for n in q["tools_any"])))
     for n in q.get("tools_all", []):

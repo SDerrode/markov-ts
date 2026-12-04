@@ -47,11 +47,18 @@ All notable changes to this project are documented here. The format follows
 - Evaluation bench: `run_evals.py --claude-md FILE` puts a `CLAUDE.md` in each question's work folder; the
   grader ignores Markdown bold inside phrases.
 
-### Bench (French set, 3 campaigns)
-- 94 / 99 answers (95 %), 30 / 33 questions passed every time; with `examples/CLAUDE.md`, the 3 reproduction
-  questions pass 9 / 9.
-- English set 10 / 10 and Spanish/Arabic set 8 / 8 (one campaign each, compact instructions; before: 27 / 30 and
-  16 / 24 over 3 campaigns).
+### Bench (3 campaigns per set; awesomepkf 2.18.1, awesometmc 3.6.0)
+- French: 95 / 99 answers (96 %), 31 / 33 questions passed every time (before: 94 / 99, 30 / 33). Misses:
+  QS2 (one value of the classical family, 1 / 3) and Q43 (the trap answer does not say plainly that the
+  reference cannot be found, 1 / 3).
+- English: 29 / 30, 9 / 10 every time (E14, 2 / 3). Spanish / Arabic: 24 / 24, 8 / 8 (before: 16 / 24).
+- With three campaigns in parallel, the server sometimes did not start in time while the reproduction
+  questions of the other campaigns loaded the machine (19 answers of 153, QT1 every time as it starts last):
+  the agent then searched the web. Those questions were run again (QT1 on its own); the figures above count
+  the reruns. With `examples/CLAUDE.md`, the reproduction questions pass 9 / 9.
+- Evaluation bench: the grader reports a server that did not start (« serveur markov-ts failed au démarrage »)
+  instead of blaming the agent, and `run_evals.py` gives Claude Code 120 s to connect (`MCP_TIMEOUT`); that was not enough for QT1
+  under the heaviest load, hence the reruns.
 
 ## [0.3.0] — 2026-12-01
 

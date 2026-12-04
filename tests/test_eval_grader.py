@@ -120,3 +120,14 @@ def test_separateur_de_milliers():
     assert 2126 in grade_module._numbers("NEES ≈ 2 126 à b = 6")
     assert 2126 in grade_module._numbers("NEES ≈ 2\u202f126")
     assert {0.5, 3.0} <= set(grade_module._numbers("a = 0.5 et b = 3"))
+
+
+def test_serveur_non_demarre_signale(tmp_path):
+    p = tmp_path / "t.jsonl"
+    p.write_text("\n".join(json.dumps(x) for x in [
+        {"type": "system", "subtype": "init", "mcp_servers": [{"name": "markov-ts", "status": "failed"}]},
+        {"type": "result", "subtype": "success", "result": "0,575 et 0,817", "total_cost_usd": 0.01},
+    ]))
+    res = grade(Q["Q25"], parse_transcript(p))
+    assert not res["reussi"]
+    assert any("serveur markov-ts failed" in e for e in res["echecs"])
