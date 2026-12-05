@@ -5,6 +5,8 @@
 [![CI](https://github.com/SDerrode/markov-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/SDerrode/markov-ts/actions/workflows/ci.yml)
 [![License: AGPL v3+](https://img.shields.io/badge/license-AGPL%20v3%2B-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-6f42c1.svg)](https://modelcontextprotocol.io)
+[![PyPI](https://img.shields.io/pypi/v/markov-ts.svg)](https://pypi.org/project/markov-ts/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24853225.svg)](https://doi.org/10.5281/zenodo.24853225)
 
 **An AI agent for hidden, pairwise and triplet Markov chains on signals and time series.**
 
@@ -227,7 +229,9 @@ quality of an explanation) and `resultats.json`. See [`evals/README.md`](evals/R
 ## Citation
 
 If this agent helps your research, please cite the **papers** of the libraries you used (each backend exposes
-a `citation` resource) and this software (see [CITATION.cff](CITATION.cff)).
+a `citation` resource) and this software: concept DOI
+[10.5281/zenodo.24853225](https://doi.org/10.5281/zenodo.24853225) (all versions), or the DOI of the version you
+used (0.4.0: [10.5281/zenodo.24853226](https://doi.org/10.5281/zenodo.24853226)); see [CITATION.cff](CITATION.cff).
 
 The pairwise Markov chain model was introduced in: W. Pieczynski, *Pairwise Markov chains*, IEEE TPAMI 25(5),
 2003, [doi:10.1109/TPAMI.2003.1195998](https://doi.org/10.1109/TPAMI.2003.1195998).

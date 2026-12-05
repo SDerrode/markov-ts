@@ -68,5 +68,6 @@
     "@type": "ScholarlyArticle",
     "name": "Pairwise Markov chains",
     "@id": "https://doi.org/10.1109/TPAMI.2003.1195998"
-  }
+  },
+  "identifier": "https://doi.org/10.5281/zenodo.24853225"
 }
