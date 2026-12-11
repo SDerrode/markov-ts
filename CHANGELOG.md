@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-11
+
 ### Changed
 - The `pmc` extra requires `awesomepmc>=1.8.0`, which carries the fixes of the awesomePMC 2026-12 audit and of its three known gap-quadrature issues.
 
