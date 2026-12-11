@@ -232,3 +232,48 @@ def test_explain_transmet_le_message_de_toute_erreur():
 
     with pytest.raises(ToolError, match=r"^n_seeds doit"):
         invalide()
+
+
+def test_load_series_npy_mal_forme_refuse(tmp_path):
+    """Un .npy à 3 dimensions n'est plus aplati en silence ; une colonne hors bornes donne un message clair."""
+    import numpy as np
+
+    from markov_ts.common import load_series
+
+    p = tmp_path / "a.npy"
+    np.save(p, np.zeros((4, 5, 2)))
+    with pytest.raises(ValueError, match="3 dimensions"):
+        load_series(path=str(p))
+    np.save(p, np.arange(40.0).reshape(20, 2))
+    assert load_series(path=str(p), column=1)[0] == 1.0
+    with pytest.raises(ValueError, match="colonne 5 inexistante"):
+        load_series(path=str(p), column=5)
+    with pytest.raises(ValueError, match="pas de noms de colonnes"):
+        load_series(path=str(p), column="y")
+
+
+def test_load_observations_colonnes_y_et_controles(tmp_path):
+    """Chargeur commun de pmc, tmc et pkf_backaction_test : colonnes y/Y/y1…, mêmes contrôles que load_series."""
+    import numpy as np
+
+    from markov_ts.common import load_observations
+
+    p = tmp_path / "obs.csv"
+    p.write_text("year,y\n" + "".join(f"{2000 + i},{i / 10}\n" for i in range(10)))
+    Y = load_observations(None, str(p), 1)
+    assert Y.shape == (10, 1) and Y[3, 0] == 0.3  # « year » n'est pas une colonne d'observation
+    p.write_text("n;Y1;Y2\n" + "".join(f"{i};{i};{-i}\n" for i in range(6)))
+    assert load_observations(None, str(p), 2).shape == (6, 2)
+    assert load_observations([[1, 2], [3, None], [5, 6], [7, 8], [9, 10]], None, 2).shape == (5, 2)
+    assert load_observations([[0.1, 0.2, 0.3, 0.4, 0.5]], None, 1).shape == (5, 1)
+    with pytest.raises(ValueError, match="fichier introuvable"):
+        load_observations(None, str(tmp_path / "absent.csv"), 1)
+    with pytest.raises(ValueError, match="moins de 5 instants"):
+        load_observations([None] * 10, None, 1)
+    with pytest.raises(ValueError, match="infinies"):
+        load_observations([1, 2, 3, 4, float("inf")], None, 1)
+    with pytest.raises(ValueError, match="2 composante"):
+        load_observations([[1, 2]] * 5, None, 1)
+    np.save(tmp_path / "o.npy", np.zeros((6, 2, 2)))
+    with pytest.raises(ValueError, match="3 dimensions"):
+        load_observations(None, str(tmp_path / "o.npy"), 2)

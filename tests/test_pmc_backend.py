@@ -102,3 +102,9 @@ def test_classes_vraies_lues_dans_la_colonne_x_quelle_que_soit_la_casse(sp2016, 
     sp2016[["n"]].assign(classe=sp2016.X).to_csv(p, index=False)
     with pytest.raises(RuntimeError, match="colonne « X »"):
         call("pmc_classify", {"model": "sp2016_gice_k2", "y": sp2016.Y.tolist(), "x_path": str(p)})
+
+
+def test_observations_toutes_manquantes_refusees():
+    """Avant le chargeur commun, y=[null]*10 donnait « 100 % classe 0 » sans alerte."""
+    with pytest.raises(RuntimeError, match="moins de 5 instants"):
+        call("pmc_classify", {"model": "sp2016_gice_k2", "y": [None] * 10})

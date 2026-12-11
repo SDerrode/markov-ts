@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 
 from ... import figures as fg
-from ...common import finish, guarded, out_path, save_table, to_list
+from ...common import finish, guarded, load_observations, out_path, save_table, to_list
 
 LOGGERS = ("pmcprg",)
 
@@ -61,24 +61,7 @@ def _load(model: str | None, model_toml: str | None):
 
 
 def _y(y: list[float | None] | None, y_path: str | None, d: int) -> np.ndarray:
-    if (y is None) == (y_path is None):
-        raise ValueError("Fournir soit y (liste de valeurs, null = manquant), soit y_path (CSV).")
-    if y is not None:
-        arr = np.array([np.nan if v is None else v for v in y], dtype=float)
-        if d != 1:
-            arr = np.atleast_2d(arr)
-            if arr.shape[1] != d:
-                raise ValueError(f"Le modèle est de dimension d={d} : donner y_path (CSV avec d colonnes Y).")
-        return arr
-    import pandas as pd
-
-    df = pd.read_csv(Path(y_path).expanduser())
-    ycols = [c for c in df.columns if str(c).upper() == "Y" or str(c).lower().startswith("y")]
-    if not ycols:
-        ycols = list(df.select_dtypes("number").columns[-d:])
-    arr = df[ycols].to_numpy(dtype=float)
-    if arr.shape[1] != d:
-        raise ValueError(f"Le modèle attend d={d} colonne(s) d'observation, le fichier en fournit {arr.shape[1]} ({ycols}).")
+    arr = load_observations(y, y_path, d)
     return arr.ravel() if d == 1 else arr
 
 

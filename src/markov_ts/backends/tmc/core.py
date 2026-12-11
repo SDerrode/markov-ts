@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from ... import figures as fg
-from ...common import finish, guarded, save_table, seeds_list, summarize_seeds, to_list
+from ...common import finish, guarded, load_observations, save_table, seeds_list, summarize_seeds, to_list
 
 LOGGERS = ("awesomeTMC", "awesometmc")
 
@@ -324,22 +324,9 @@ def filter_data(
 ) -> dict[str, Any]:
     with guarded(LOGGERS) as col:
         p, name = load_params(model, custom)
-        if (y is None) == (y_path is None):
-            raise ValueError("Fournir soit y (liste de vecteurs de dimension s), soit y_path (CSV avec des colonnes y1..ys).")
-        if y is not None:
-            Y = np.atleast_2d(np.asarray(y, dtype=float))
-            if Y.shape[0] == 1 and p.s == 1:
-                Y = Y.T
-        else:
-            import pandas as pd
-
-            df = pd.read_csv(y_path)
-            ycols = [c for c in df.columns if str(c).lower().startswith("y")] or list(df.select_dtypes("number").columns[-p.s :])
-            Y = df[ycols].to_numpy(dtype=float)
-        if Y.shape[1] != p.s:
-            raise ValueError(f"Les observations ont {Y.shape[1]} composante(s), le modèle en attend s={p.s}.")
+        Y = load_observations(y, y_path, p.s)
         if not np.isfinite(Y).all():
-            raise ValueError("Valeurs manquantes ou infinies dans Y : non prises en charge par ce filtre.")
+            raise ValueError("Valeurs manquantes dans Y : non prises en charge par ce filtre.")
         exact_ok = _exactness(p)["contrainte_AB_satisfaite"]
         if method == "auto":
             method = "exact" if exact_ok else "gpb2"

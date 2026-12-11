@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from ... import figures as fg
-from ...common import finish, guarded, load_series, save_table, seeds_list, summarize_seeds, to_list
+from ...common import finish, guarded, load_observations, load_series, save_table, seeds_list, summarize_seeds, to_list
 
 LOGGERS = ("awesomepkf",)
 
@@ -482,16 +482,7 @@ def backaction_test(
             data = [(k, None, yk) for k, _, yk in sim]
             origin = f"simulation de {N} points depuis la matrice A fournie (graine {seed})"
         else:
-            if y is not None:
-                Y = np.asarray(y, dtype=float).reshape(-1, 1)
-            else:
-                import pandas as pd
-
-                df = pd.read_csv(y_path)
-                ycols = [c for c in df.columns if str(c).lower().startswith("y")] or list(df.select_dtypes("number").columns[-dim_y:])
-                Y = df[ycols].to_numpy(dtype=float)
-            if Y.shape[1] != dim_y:
-                raise ValueError(f"Les observations ont {Y.shape[1]} colonne(s), dim_y = {dim_y}.")
+            Y = load_observations(y, y_path, dim_y)
             if not np.isfinite(Y).all():
                 raise ValueError("Valeurs manquantes non prises en charge par ce test.")
             data = [(k, None, Y[k].reshape(-1, 1)) for k in range(Y.shape[0])]

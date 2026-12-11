@@ -22,6 +22,13 @@ All notable changes to this project are documented here. The format follows
 - **A custom awesomeTMC model is size-checked before any matrix is built**: 1 ≤ K ≤ 20, 1 ≤ q, s ≤ 50, lists of
   K matrices, P of shape K × K. A huge `q` used to allocate memory (≈ 20 GB per regime for q = 50 000) before
   being rejected.
+- **`.npy` files are checked**: a 3-D array used to be flattened silently into one series; it is now refused,
+  and a column index out of range gives a clear message.
+- **One observation loader for awesomePMC, awesomeTMC and `pkf_backaction_test`** (`common.load_observations`),
+  with the checks `load_series` already had: one source, existing file (`~` expanded), no infinite value, at
+  least 5 observed time steps, `.npy` accepted. Columns named `y`, `Y`, `y1`, `Y2`… are read (no longer every
+  column starting with "y", such as `year`). Before, `pmc_classify(y=[null]*10)` answered "100 % class 0",
+  `tmc_filter(y=[])` crashed and a missing file gave no explanation.
 
 ## [0.4.0] — 2026-12-05
 

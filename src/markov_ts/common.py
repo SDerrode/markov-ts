@@ -35,22 +35,22 @@ def load_series(
     if data is not None:
         arr = np.array([np.nan if v is None else float(v) for v in data], dtype=float)
     else:
-        p = Path(path).expanduser()
-        if not p.exists():
-            raise ValueError(f"{name} : fichier introuvable : {p}")
+        p = _existing(path, name)
         if p.suffix == ".npy":
             arr = np.load(p, allow_pickle=False).astype(float)
+            if arr.ndim > 2:
+                raise ValueError(f"{name} : tableau .npy à {arr.ndim} dimensions ; il en faut 1 (série) ou 2 (colonnes).")
             if arr.ndim == 2:
-                arr = arr[:, int(column or 0)]
+                if column is not None and not (isinstance(column, int) or str(column).isdigit()):
+                    raise ValueError(f"{name} : un fichier .npy n'a pas de noms de colonnes ; donner un indice.")
+                j = int(column or 0)
+                if not 0 <= j < arr.shape[1]:
+                    raise ValueError(f"{name} : colonne {j} inexistante ; le tableau a {arr.shape[1]} colonne(s).")
+                arr = arr[:, j]
         else:
             import pandas as pd
 
-            # Séparateur déduit de la ligne d'en-tête. Ne pas laisser pandas le deviner (sep=None) : sur un
-            # fichier à une seule colonne de nombres, il prend « . » ou « - » pour un séparateur.
-            with p.open(encoding="utf-8", errors="replace") as fh:
-                header = fh.readline()
-            sep = "\t" if (p.suffix == ".tsv" or "\t" in header) else (";" if ";" in header else ",")
-            df = pd.read_csv(p, sep=sep)
+            df = _read_csv(p)
             if column is None:
                 num = df.select_dtypes("number")
                 if num.shape[1] == 0:
@@ -70,6 +70,66 @@ def load_series(
         raise ValueError(f"{name} : contient des valeurs infinies.")
     if np.isfinite(arr).sum() < 5:
         raise ValueError(f"{name} : moins de 5 valeurs observées.")
+    return arr
+
+
+def _existing(path: str, name: str) -> Path:
+    p = Path(path).expanduser()
+    if not p.is_file():
+        raise ValueError(f"{name} : fichier introuvable : {p}")
+    return p
+
+
+def _read_csv(p: Path):
+    import pandas as pd
+
+    # Séparateur déduit de la ligne d'en-tête. Ne pas laisser pandas le deviner (sep=None) : sur un
+    # fichier à une seule colonne de nombres, il prend « . » ou « - » pour un séparateur.
+    with p.open(encoding="utf-8", errors="replace") as fh:
+        header = fh.readline()
+    sep = "\t" if (p.suffix == ".tsv" or "\t" in header) else (";" if ";" in header else ",")
+    return pd.read_csv(p, sep=sep)
+
+
+_Y_COLUMN = re.compile(r"y\d*", re.IGNORECASE)
+
+
+def load_observations(data: Sequence[Any] | None, path: str | None, dim: int, name: str = "y") -> np.ndarray:
+    """Charge des observations de dimension ``dim`` en tableau (n, dim) ; None ou null = valeur manquante.
+
+    ``data`` : liste de valeurs (dim = 1) ou de vecteurs. Fichier : .npy (1 ou 2 dimensions) ou .csv/.tsv/.txt,
+    dont on lit les colonnes nommées y, Y, y1, Y2… (sinon les ``dim`` dernières colonnes numériques). Mêmes
+    contrôles que ``load_series`` : une seule source, fichier existant, pas d'infini, au moins 5 instants observés.
+    """
+    if (data is None) == (path is None):
+        raise ValueError(f"{name} : fournir soit les valeurs (liste), soit un chemin de fichier, pas les deux.")
+    if data is not None:
+        try:
+            arr = np.array([[np.nan if v is None else v for v in np.atleast_1d(np.asarray(r, dtype=object))]
+                            for r in data], dtype=float)
+        except ValueError as exc:  # lignes de longueurs différentes, texte…
+            raise ValueError(f"{name} : liste mal formée ({exc}).") from exc
+        if arr.ndim == 2 and arr.shape[0] == 1 and dim == 1:
+            arr = arr.T  # [[y1, y2, …]] : une seule série écrite en ligne
+    else:
+        p = _existing(path, name)
+        if p.suffix == ".npy":
+            arr = np.load(p, allow_pickle=False).astype(float)
+            if arr.ndim > 2:
+                raise ValueError(f"{name} : tableau .npy à {arr.ndim} dimensions ; il en faut 1 ou 2.")
+        else:
+            import pandas as pd
+
+            df = _read_csv(p)
+            cols = [c for c in df.columns if _Y_COLUMN.fullmatch(str(c))] or list(df.select_dtypes("number").columns[-dim:])
+            arr = df[cols].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+    arr = arr.reshape(-1, 1) if arr.ndim == 1 else arr
+    if arr.shape[1] != dim:
+        raise ValueError(f"{name} : {arr.shape[1]} composante(s) par instant, le modèle en attend {dim}.")
+    if np.isinf(arr).any():
+        raise ValueError(f"{name} : contient des valeurs infinies.")
+    if np.isfinite(arr).any(axis=1).sum() < 5:
+        raise ValueError(f"{name} : moins de 5 instants observés.")
     return arr
 
 

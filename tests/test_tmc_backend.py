@@ -136,3 +136,10 @@ def test_modele_personnalise_demesure_refuse_avant_allocation():
         call("tmc_describe_model", {"custom": base | {"C_list": base["C_list"][:1]}})
     with pytest.raises(RuntimeError, match="P doit être une matrice K × K"):
         call("tmc_describe_model", {"custom": base | {"P": [[1.0]]}})
+
+
+def test_observations_vides_ou_fichier_absent_message_clair(tmp_path):
+    with pytest.raises(RuntimeError, match="moins de 5 instants"):
+        call("tmc_filter", {"model": "M1", "y": []})
+    with pytest.raises(RuntimeError, match="fichier introuvable"):
+        call("tmc_filter", {"model": "M1", "y_path": str(tmp_path / "absent.csv")})
