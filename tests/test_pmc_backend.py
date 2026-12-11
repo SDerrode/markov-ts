@@ -91,3 +91,14 @@ def test_toml_invalide_message_explicite():
 def test_citation_contient_les_doi():
     txt = read_resource(mcp, "markov://awesomepmc/citation")
     assert "10.1016/j.csda.2013.01.027" in txt and "10.1016/j.sigpro.2016.03.008" in txt
+
+
+def test_classes_vraies_lues_dans_la_colonne_x_quelle_que_soit_la_casse(sp2016, tmp_path):
+    """Un fichier « n,x » : les classes viennent de x, jamais de la colonne d'index n."""
+    p = tmp_path / "verite.csv"
+    sp2016[["n", "X"]].rename(columns={"X": "x"}).to_csv(p, index=False)
+    r = call("pmc_classify", {"model": "sp2016_gice_k2", "y": sp2016.Y.tolist(), "x_path": str(p)})
+    assert r["taux_erreur"] < 0.08
+    sp2016[["n"]].assign(classe=sp2016.X).to_csv(p, index=False)
+    with pytest.raises(RuntimeError, match="colonne « X »"):
+        call("pmc_classify", {"model": "sp2016_gice_k2", "y": sp2016.Y.tolist(), "x_path": str(p)})

@@ -48,6 +48,9 @@ def test_q13_modele_hors_AB_detecte_et_filtre_exact_refuse():
     assert ex["contrainte_AB_satisfaite"] is False
     with pytest.raises(RuntimeError, match="contrainte AB"):
         call("tmc_compare_filters", {"custom": custom, "methods": ["exact"], "N": 100})
+    y = call("tmc_simulate", {"custom": custom, "N": 50, "seed": 0})["fichier"]
+    with pytest.raises(RuntimeError, match="contrainte AB"):
+        call("tmc_filter", {"custom": custom, "y_path": y, "method": "exact"})
 
 
 def test_q14_gpb2_exact_imm_non_exact_sur_M1():

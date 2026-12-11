@@ -17,6 +17,8 @@ from typing import Any
 
 import numpy as np
 
+from .tsp import _quiet
+
 P = 2                      # dimension de l'état
 N = 400                    # longueur des enregistrements
 DPS = 60                   # chiffres significatifs de la référence
@@ -382,14 +384,12 @@ def _run(cls, param, X, Y, q):
     return s, None
 
 
+@_quiet()
 def run_case(task) -> dict[str, Any]:
     """Un modèle à un point de balayage : six lisseurs sur n_seeds enregistrements contre la référence exacte."""
-    import logging
-
     import awesomepkf.classes.linear_pks as lpk
     import mpmath as mp
 
-    logging.getLogger("awesomepkf").setLevel(logging.CRITICAL)
     regime, q, value, gen, j, n_seeds = task
     mp.mp.dps = DPS
     model = build_model(regime, q, value, gen, j)

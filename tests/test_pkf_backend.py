@@ -207,3 +207,20 @@ def test_tsp_multiplicatif_complet():
         assert rows[s]["nees_UKF-aug"]["moyenne"] == pytest.approx(v, abs=1e-3)
     assert rows[0.1]["nees_EPKF"]["moyenne"] == pytest.approx(0.986, abs=1e-3)
     assert rows[0.316]["nees_UPKF"]["moyenne"] == pytest.approx(0.999, abs=1e-3)
+
+
+def test_les_reproductions_ne_coupent_pas_les_avertissements_des_autres_outils():
+    """_quiet fait taire awesomepkf le temps d'une reproduction, puis rétablit le niveau du journal."""
+    import logging
+    import pickle
+
+    from markov_ts.backends.pkf import spl, tsp
+
+    logger = logging.getLogger("awesomepkf")
+    avant = logger.level
+    with tsp._quiet():
+        assert logger.level == logging.CRITICAL
+    assert logger.level == avant
+    # les fonctions décorées restent envoyables aux processus de calcul
+    for fn in (tsp.illustration_one, tsp.multip_one, tsp.backaction_one, spl.run_case):
+        assert pickle.loads(pickle.dumps(fn)) is fn

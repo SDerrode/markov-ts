@@ -211,3 +211,24 @@ def test_les_metadonnees_suivent_la_version():
     assert codemeta["version"] == codemeta["softwareVersion"] == __version__
     cff = (root / "CITATION.cff").read_text(encoding="utf-8")
     assert re.search(rf'^version: "{re.escape(__version__)}"$', cff, re.M)
+
+
+def test_explain_transmet_le_message_de_toute_erreur():
+    """Toute erreur atteint l'agent avec son message (sinon le SDK MCP ne renvoie que « Error executing tool »)."""
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    from markov_ts.tooling import explain
+
+    @explain
+    def lit(chemin):
+        return open(chemin)
+
+    with pytest.raises(ToolError, match=r"^FileNotFoundError: .*introuvable\.csv"):
+        lit("/nulle/part/introuvable.csv")
+
+    @explain
+    def invalide():
+        raise ValueError("n_seeds doit être entre 1 et 50.")
+
+    with pytest.raises(ToolError, match=r"^n_seeds doit"):
+        invalide()

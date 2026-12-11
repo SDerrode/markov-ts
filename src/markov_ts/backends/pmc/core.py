@@ -91,7 +91,10 @@ def _x_true(x_true: list[int] | None, x_path: str | None, n: int) -> np.ndarray 
         import pandas as pd
 
         df = pd.read_csv(Path(x_path).expanduser())
-        col = "X" if "X" in df.columns else df.columns[0]
+        # colonne « X » (sans casse), ou la seule colonne du fichier ; jamais une colonne d'index comme « n »
+        col = next((c for c in df.columns if str(c).lower() == "x"), df.columns[0] if df.shape[1] == 1 else None)
+        if col is None:
+            raise ValueError(f"x_path : colonne « X » des classes vraies absente ; colonnes : {list(df.columns)}")
         X = df[col].to_numpy(dtype=int)
     if X.size != n:
         raise ValueError(f"x_true a {X.size} valeurs, les observations {n}.")

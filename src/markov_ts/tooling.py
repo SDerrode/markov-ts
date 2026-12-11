@@ -11,17 +11,23 @@ from pydantic import Field
 
 
 def explain(fn: Callable[..., Any]) -> Callable[..., Any]:
-    """Transmet à l'agent le message des erreurs attendues (données invalides, hors champ).
+    """Transmet à l'agent le message de toute erreur de l'outil.
 
-    Sans cela, le SDK MCP 2.x ne renvoie que « Error executing tool », et l'agent perd l'explication.
+    Sans cela, le SDK MCP 2.x ne renvoie que « Error executing tool », et l'agent perd l'explication. Les erreurs
+    attendues (ValueError, KeyError : données invalides, hors champ) passent telles quelles ; les autres (erreurs
+    des bibliothèques, fichier introuvable, dossier de sortie non inscriptible…) sont préfixées de leur type.
     """
 
     @functools.wraps(fn)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
             result = fn(*args, **kwargs)
+        except ToolError:
+            raise
         except (ValueError, KeyError) as exc:
             raise ToolError(str(exc)) from exc
+        except Exception as exc:
+            raise ToolError(f"{type(exc).__name__}: {exc}") from exc
         return with_image(result)
 
     return wrapper

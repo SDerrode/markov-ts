@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **Every tool error now reaches the agent with its message.** Errors raised by the libraries (awesomePKF's
+  `ParamError`, `NumericalError`…), a missing file or an output folder that cannot be written used to come back
+  as a bare "Error executing tool"; they are now prefixed with their type.
+- **`tmc_filter` refuses `method="exact"` on a model that does not satisfy the AB constraint**, as
+  `tmc_compare_filters` already did. It used to run and report `"exact": true`.
+- **Reproducing the TSP or SPL paper no longer silences awesomePKF's warnings for the rest of the session**:
+  the logger level is restored after each computation.
+- **awesomePMC reads the true classes from the `X` column whatever its case** (or from the only column of
+  the file). A file `n,x` used to be read from its index column, giving an error rate near 1.
+
 ## [0.4.0] — 2026-12-05
 
 ### Added

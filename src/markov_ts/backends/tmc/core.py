@@ -329,6 +329,8 @@ def filter_data(
         exact_ok = _exactness(p)["contrainte_AB_satisfaite"]
         if method == "auto":
             method = "exact" if exact_ok else "gpb2"
+        if method in ("exact", "ngh_kf") and not exact_ok:
+            raise ValueError("Ce modèle ne vérifie pas la contrainte AB : le filtre exact rapide n'est pas applicable.")
         E, pi, dt = _run_filter(method, p, Y, None, 200, 0)
         cols = {f"E_x{i + 1}": E[:, i] for i in range(E.shape[1])}
         if pi is not None:

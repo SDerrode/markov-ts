@@ -17,8 +17,10 @@ Aucune valeur du manuscrit n'est stockée ici : l'agent compare avec le texte (o
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
+import warnings
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 
@@ -34,12 +36,21 @@ Q_X, Q_Y = 0.04, 0.025
 B_VALUES = (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0)
 
 
+@contextlib.contextmanager
 def _quiet():
-    import warnings
+    """Fait taire awesomepkf le temps d'un calcul, puis rétablit l'état : les autres outils gardent leurs avertissements.
 
-    warnings.simplefilter("ignore", RuntimeWarning)  # moyenne vide du NIS pour le PPF, sans conséquence
-    for name in ("awesomepkf", "awesomepkf"):
-        logging.getLogger(name).setLevel(logging.CRITICAL)
+    S'emploie aussi en décorateur (``@_quiet()``).
+    """
+    logger = logging.getLogger("awesomepkf")
+    level = logger.level
+    logger.setLevel(logging.CRITICAL)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # moyenne vide du NIS pour le PPF, sans conséquence
+            yield
+    finally:
+        logger.setLevel(level)
 
 
 def _param(model):
@@ -100,10 +111,10 @@ def _shared(filt):
 
 # --------------------------------------------------------------------------- expériences élémentaires (une graine)
 
+@_quiet()
 def illustration_one(seed: int, with_ppf: bool = True, with_aug: bool = True) -> dict[str, Any]:
     """Modèle couple x1/y1 avec rétroaction : EPKF simule, UPKF et PPF filtrent la même trajectoire ; EKF et UKF sur
     le modèle augmenté (Table V)."""
-    _quiet()
     from awesomepkf.classes.nonlinear_epkf import NonLinear_EPKF
     from awesomepkf.classes.nonlinear_ppf import NonLinear_PPF
     from awesomepkf.classes.nonlinear_ukf import NonLinear_UKF
@@ -137,10 +148,10 @@ def illustration_one(seed: int, with_ppf: bool = True, with_aug: bool = True) ->
     return out
 
 
+@_quiet()
 def multip_one(task) -> dict[str, Any]:
     """Bruit d'observation multiplicatif (1 + x²) v^y : EPKF, UPKF et UKF sur le modèle augmenté, une graine."""
     q_y, seed = task
-    _quiet()
     from awesomepkf.classes.nonlinear_epkf import NonLinear_EPKF
     from awesomepkf.classes.nonlinear_ukf import NonLinear_UKF
     from awesomepkf.classes.nonlinear_upkf import NonLinear_UPKF
@@ -163,10 +174,10 @@ def multip_one(task) -> dict[str, Any]:
     return {"q_y": q_y, "graine": seed, "EPKF": e, "UPKF": u, "UKF-aug": a}
 
 
+@_quiet()
 def backaction_one(task) -> dict[str, Any]:
     """Rétroaction de force b : EPKF et UPKF sur le vrai modèle couple, EKF sur le modèle de Markov naïf, une graine."""
     b, seed = task
-    _quiet()
     from awesomepkf.classes.nonlinear_epkf import NonLinear_EPKF
     from awesomepkf.classes.nonlinear_upkf import NonLinear_UPKF
     from awesomepkf.models.nonlinear.model_x1_y1_markov_naive import Model_x1_y1_markov_naive
