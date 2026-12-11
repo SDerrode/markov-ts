@@ -481,6 +481,10 @@ def forecast(
             "y_prevu": to_list(y_m[:200]),
             "y_intervalle": [[round(float(lo), 6), round(float(hi), 6)] for lo, hi in zip(y_m - q * y_s, y_m + q * y_s, strict=True)][:200],
         }
+        if horizon > 200:
+            res["tronque"] = (f"Seuls les 200 premiers pas (sur {horizon}) figurent ici : la prévision complète, "
+                              "jusqu'au dernier pas, est dans le fichier.")
+            res["y_prevu_dernier_pas"] = round(float(y_m[-1]), 6)
         if params_from_y_only:
             res["x"] = X_NON_INTERPRETABLE
         else:

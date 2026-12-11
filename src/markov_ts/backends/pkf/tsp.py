@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import os
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any
@@ -53,27 +52,20 @@ def _quiet():
         logger.setLevel(level)
 
 
-def _param(model):
+def param_from(model, linear: bool = False):
+    """Objet Param d'awesomePKF depuis un modèle de la bibliothèque (``get_params`` + dimensions)."""
+    from awesomepkf.classes.param_linear import ParamLinear
     from awesomepkf.classes.param_nonlinear import ParamNonLinear
 
-    p = model.get_params().copy()
-    dx, dy = p.pop("dim_x"), p.pop("dim_y")
-    return ParamNonLinear(0, dx, dy, **p)
+    kw = model.get_params().copy()
+    dx, dy = kw.pop("dim_x"), kw.pop("dim_y")
+    return (ParamLinear if linear else ParamNonLinear)(0, dx, dy, **kw)
 
 
 def _factory_param(name):
-    from awesomepkf.classes.param_linear import ParamLinear
-    from awesomepkf.classes.param_nonlinear import ParamNonLinear
-    from awesomepkf.models.linear import ModelFactoryLinear
-    from awesomepkf.models.nonlinear import ModelFactoryNonLinear
+    from .core import _from_factory
 
-    if name in ModelFactoryNonLinear.list_models():
-        p = ModelFactoryNonLinear.create(name).get_params().copy()
-        dx, dy = p.pop("dim_x"), p.pop("dim_y")
-        return ParamNonLinear(0, dx, dy, **p)
-    p = ModelFactoryLinear.create(name).get_params().copy()
-    dx, dy = p.pop("dim_x"), p.pop("dim_y")
-    return ParamLinear(0, dx, dy, **p)
+    return _from_factory(name)[0]
 
 
 def _run(filt, data=None):
@@ -160,7 +152,7 @@ def multip_one(task) -> dict[str, Any]:
 
     try:
         mod = Model_x1_y1_multiplicative(q_y=q_y)
-        p_pw, p_aug = _param(mod), _param(Model_x1_y1_multiplicative_augmented(q_y=q_y))
+        p_pw, p_aug = param_from(mod), param_from(Model_x1_y1_multiplicative_augmented(q_y=q_y))
         epkf = NonLinear_EPKF(param=p_pw, sKey=seed, verbose=0)
         e = _errors(epkf, *_run(epkf))
         data = _shared(epkf)
@@ -184,8 +176,8 @@ def backaction_one(task) -> dict[str, Any]:
     from awesomepkf.models.nonlinear.model_x1_y1_pairwise_param import Model_x1_y1_pairwise_param
 
     try:
-        p_pw = _param(Model_x1_y1_pairwise_param(b=b, q_x=Q_X, q_y=Q_Y))
-        p_naive = _param(Model_x1_y1_markov_naive(a=0.5, d=2.0, q_x=Q_X, q_y=Q_Y))
+        p_pw = param_from(Model_x1_y1_pairwise_param(b=b, q_x=Q_X, q_y=Q_Y))
+        p_naive = param_from(Model_x1_y1_markov_naive(a=0.5, d=2.0, q_x=Q_X, q_y=Q_Y))
         epkf = NonLinear_EPKF(param=p_pw, sKey=seed, verbose=0)
         e = _errors(epkf, *_run(epkf))
         data = _shared(epkf)
@@ -203,8 +195,8 @@ def illustration_seed(seed: int) -> dict[str, Any]:
     return {k: v for k, v in r.items() if not k.startswith("_")}
 
 
-def run_parallel(fn, tasks: list, workers: int | None = None) -> list[dict[str, Any]]:
-    workers = workers or max(1, min(10, (os.cpu_count() or 2) - 1))
+def run_parallel(fn, tasks: list, workers: int) -> list[dict[str, Any]]:
+    """Applique ``fn`` aux tâches, dans ``workers`` processus (sur place s'il n'y en a qu'un, ou une seule tâche)."""
     if workers == 1 or len(tasks) == 1:
         return [fn(t) for t in tasks]
     with ProcessPoolExecutor(max_workers=workers) as ex:

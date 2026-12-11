@@ -48,8 +48,15 @@ All notable changes to this project are documented here. The format follows
   on every seed.
 - **`alpha` is bounded to ]0, 1[ in the pmmforecast tools**, and the confidence-interval label is exact:
   `alpha=0.025` gives `intervalles_confiance_97.5pct` (it was `…_97pct`).
+- **`tmc_filter` no longer accepts the undocumented filter names `ngh_kf`, `gpb2_online` and `cgo`**, which
+  bypassed the AB-constraint check (`exact` is the only name of the fast exact filter).
+- **`pmm_forecast` says when the inline forecast is truncated**: beyond 200 steps, a `tronque` field states
+  it and `y_prevu_dernier_pas` gives the last step; the full forecast is in the CSV file.
 
 ### Changed
+- **awesomePKF backend: one helper per job** — `tsp.param_from` builds a Param object from a library model
+  (it was written four times) and `tsp.run_parallel` runs the reproductions in parallel (`spl.run_all`, its
+  copy, is gone).
 - **Faster start**: the server no longer imports the four libraries at start-up (≈ 1.4 s of the ≈ 2.1 s); a
   library is checked by its installed version (minimum: pmmforecast 0.25, awesomepkf 2.18, awesomepmc 1.7,
   awesometmc 3.5) and imported at the first call of one of its tools. `markov-ts --version` no longer loads the

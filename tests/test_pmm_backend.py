@@ -303,3 +303,14 @@ def test_alpha_borne_et_etiquette_exacte():
     for a in (0, 1, 1.5, -0.1):
         with pytest.raises(RuntimeError, match="alpha"):
             call("pmm_normality_check", {"y": y, "alpha": a})
+
+
+def test_prevision_longue_signale_la_troncature():
+    """Au-delà de 200 pas, la réponse le dit et donne le dernier pas ; le fichier contient tout."""
+    import pandas as pd
+
+    _, y = simulate(MODERATE, 500, seed=13)
+    r = call("pmm_forecast", {**MODERATE, "y": y, "horizon": 300})
+    assert len(r["y_prevu"]) == 200 and "300" in r["tronque"]
+    assert pd.read_csv(r["fichier"])["y_prevu"].iloc[-1] == pytest.approx(r["y_prevu_dernier_pas"], abs=1e-6)
+    assert "tronque" not in call("pmm_forecast", {**MODERATE, "y": y, "horizon": 10})

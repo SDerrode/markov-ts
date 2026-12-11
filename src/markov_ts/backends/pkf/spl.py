@@ -11,13 +11,11 @@ Ce module ne contient aucune valeur du manuscrit : il calcule, l'agent compare a
 
 from __future__ import annotations
 
-import os
-from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 
 import numpy as np
 
-from .tsp import _quiet
+from .tsp import _quiet, param_from
 
 P = 2                      # dimension de l'état
 N = 400                    # longueur des enregistrements
@@ -209,14 +207,10 @@ def build_model(regime, q, value, gen, j):
 
 
 def _param(model, q):
-    from awesomepkf.classes.param_linear import ParamLinear
     from awesomepkf.models.linear._amq import LinearAmQ
 
     m = LinearAmQ(P, q, A=model["A"], mQ=model["R"], mz0=np.zeros((P + q, 1)), Pz0=model["Pz0"], pairwiseModel=True)
-    pp = m.get_params().copy()
-    pp.pop("dim_x")
-    pp.pop("dim_y")
-    return ParamLinear(0, P, q, **pp)
+    return param_from(m, linear=True)
 
 
 def simulate(model, q, seed):
@@ -431,14 +425,6 @@ def run_case(task) -> dict[str, Any]:
 
 def tasks(regime: str, value: float, n_models: int, n_seeds: int, family: str = "couple") -> list[tuple]:
     return [(regime, q, value, gen, j, n_seeds) for gen in FAMILIES[family] for q in QS for j in range(n_models)]
-
-
-def run_all(task_list: list[tuple], workers: int | None = None) -> list[dict[str, Any]]:
-    workers = workers or max(1, min(10, (os.cpu_count() or 2) - 1))
-    if workers == 1:
-        return [run_case(t) for t in task_list]
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        return list(ex.map(run_case, task_list, chunksize=1))
 
 
 def summarize(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:

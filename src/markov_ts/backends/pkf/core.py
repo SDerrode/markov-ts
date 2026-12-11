@@ -12,6 +12,8 @@ import numpy as np
 
 from ... import figures as fg
 from ...common import finish, guarded, load_observations, load_series, save_table, seeds_list, summarize_seeds, to_list
+from . import tsp
+from .tsp import param_from
 
 LOGGERS = ("awesomepkf",)
 
@@ -60,20 +62,16 @@ NOTE_NL_SMOOTHING = (
 
 
 def _from_factory(name: str):
-    from awesomepkf import ParamLinear, ParamNonLinear
     from awesomepkf.models.linear import ModelFactoryLinear
     from awesomepkf.models.nonlinear import ModelFactoryNonLinear
 
-    for fac, P, kind in ((ModelFactoryLinear, ParamLinear, "lineaire"), (ModelFactoryNonLinear, ParamNonLinear, "non_lineaire")):
+    for fac, kind in ((ModelFactoryLinear, "lineaire"), (ModelFactoryNonLinear, "non_lineaire")):
         if name in fac.list_models():
-            kw = fac.create(name).get_params().copy()
-            dx, dy = kw.pop("dim_x"), kw.pop("dim_y")
-            return P(0, dx, dy, **kw), kind
+            return param_from(fac.create(name), linear=kind == "lineaire"), kind
     raise ValueError(f"Modèle inconnu : {name!r}. Voir pkf_list_models.")
 
 
 def _custom_linear(A, Q, dim_x: int, dim_y: int):
-    from awesomepkf import ParamLinear
     from awesomepkf.models.linear._amq import LinearAmQ
 
     A = np.asarray(A, dtype=float)
@@ -88,10 +86,7 @@ def _custom_linear(A, Q, dim_x: int, dim_y: int):
     if eig.min() < -1e-12 * max(1.0, np.abs(eig).max()):  # tolérance : une Q singulière valide donne ≈ -1e-18
         raise ValueError("Q n'est pas semi-définie positive.")
     m = LinearAmQ(dim_x, dim_y, A=A, mQ=Qs + 1e-9 * np.eye(dz), mz0=np.zeros((dz, 1)), Pz0=np.eye(dz), pairwiseModel=True)
-    kw = m.get_params().copy()
-    kw.pop("dim_x")
-    kw.pop("dim_y")
-    return ParamLinear(0, dim_x, dim_y, **kw)
+    return param_from(m, linear=True)
 
 
 def load_param(model: str | None, linear: dict[str, Any] | None):
@@ -692,7 +687,7 @@ def reproduce_spl(regime: str = "D", points: str = "texte", valeurs: list[float]
     with guarded(LOGGERS) as col:
         t0 = time.perf_counter()
         tasks = [t for v in values for t in spl.tasks(regime, v, n_modeles, n_seeds, famille)]
-        cases = spl.run_all(tasks, workers)
+        cases = tsp.run_parallel(spl.run_case, tasks, workers)
         dt = time.perf_counter() - t0
         tables = {v: spl.summarize([c for c in cases if c["valeur"] == v]) for v in values}
 
@@ -790,7 +785,6 @@ TSP_EXPERIENCES = {
 
 
 def _tsp_sweep(rows: list[dict[str, Any]], key: str, values, filters: tuple[str, ...]) -> list[dict[str, Any]]:
-    from . import tsp
 
     out = []
     for v in values:
@@ -842,7 +836,6 @@ def reproduce_tsp(experience: str = "illustration", n_seeds: int = 30) -> dict[s
     """Section « Simulation Results » de l'article soumis à IEEE TSP (filtres couples non linéaires)."""
     import os
 
-    from . import tsp
 
     if experience not in TSP_EXPERIENCES:
         raise ValueError(f"experience doit valoir {', '.join(TSP_EXPERIENCES)}.")

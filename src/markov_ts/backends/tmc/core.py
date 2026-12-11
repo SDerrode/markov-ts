@@ -209,9 +209,8 @@ def _run_filter(method: str, p, Y: np.ndarray, R: np.ndarray | None, n_particles
     p_ref = rf.with_stationary_init(p)
     t0 = time.perf_counter()
     pi = None
-    if method in ("exact", "ngh_kf", "gpb2_online", "cgo"):
-        mode = {"exact": "ngh_kf"}.get(method, method).replace("gpb2_online", "gpb2")
-        f = GSSFilter(p, mode=mode)
+    if method == "exact":
+        f = GSSFilter(p, mode="ngh_kf")
         steps = [f.step(y) for y in Y]
         E = np.vstack([s.E_x.ravel() for s in steps])
         pi = np.vstack([s.pi for s in steps])
@@ -330,7 +329,7 @@ def filter_data(
         exact_ok = _exactness(p)["contrainte_AB_satisfaite"]
         if method == "auto":
             method = "exact" if exact_ok else "gpb2"
-        if method in ("exact", "ngh_kf") and not exact_ok:
+        if method == "exact" and not exact_ok:
             raise ValueError("Ce modèle ne vérifie pas la contrainte AB : le filtre exact rapide n'est pas applicable.")
         E, pi, dt = _run_filter(method, p, Y, None, 200, 0)
         cols = {f"E_x{i + 1}": E[:, i] for i in range(E.shape[1])}

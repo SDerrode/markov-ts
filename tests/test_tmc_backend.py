@@ -143,3 +143,11 @@ def test_observations_vides_ou_fichier_absent_message_clair(tmp_path):
         call("tmc_filter", {"model": "M1", "y": []})
     with pytest.raises(RuntimeError, match="fichier introuvable"):
         call("tmc_filter", {"model": "M1", "y_path": str(tmp_path / "absent.csv")})
+
+
+def test_noms_de_filtres_caches_refuses():
+    """ngh_kf, gpb2_online, cgo : non documentés, ils contournaient le contrôle de la contrainte AB."""
+    y = call("tmc_simulate", {"model": "M1", "N": 50, "seed": 0})["fichier"]
+    for m in ("ngh_kf", "gpb2_online", "cgo"):
+        with pytest.raises(RuntimeError, match="Filtre inconnu"):
+            call("tmc_filter", {"model": "M1", "y_path": y, "method": m})
