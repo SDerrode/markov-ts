@@ -231,7 +231,7 @@ quality of an explanation) and `resultats.json`. See [`evals/README.md`](evals/R
 If this agent helps your research, please cite the **papers** of the libraries you used (each backend exposes
 a `citation` resource) and this software: concept DOI
 [10.5281/zenodo.24853225](https://doi.org/10.5281/zenodo.24853225) (all versions), or the DOI of the version you
-used (0.4.0: [10.5281/zenodo.24853226](https://doi.org/10.5281/zenodo.24853226)); see [CITATION.cff](CITATION.cff).
+used (0.4.1: [10.5281/zenodo.25096217](https://doi.org/10.5281/zenodo.25096217)); see [CITATION.cff](CITATION.cff).
 
 The pairwise Markov chain model was introduced in: W. Pieczynski, *Pairwise Markov chains*, IEEE TPAMI 25(5),
 2003, [doi:10.1109/TPAMI.2003.1195998](https://doi.org/10.1109/TPAMI.2003.1195998).
