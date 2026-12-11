@@ -55,7 +55,7 @@ dependencies = [
 # One extra per Markov library (backend).
 pmm = ["pmmforecast>=0.25"]   # 0.25: import package `pmmforecast` (it was `prg`)
 pkf = ["awesomepkf>=2.18", "mpmath>=1.3"]   # mpmath: exact reference of pkf_reproduce_spl
-pmc = ["awesomepmc>=1.7.2"]   # 1.7.2: 2026-12 audit fixes (AGPL since 1.7.0)
+pmc = ["awesomepmc>=1.8.0"]   # 1.8.0: gap-quadrature fixes, impute(check_nodes) (AGPL since 1.7.0)
 tmc = ["awesometmc>=3.5"]   # 3.5: Python 3.11 to 3.14 (3.4 required Python >= 3.14)
 all = ["markov-ts[pmm,pkf,pmc,tmc]"]
 dev = ["pytest>=8", "ruff>=0.6", "build", "twine"]

@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
-- The `pmc` extra requires `awesomepmc>=1.7.2`, which carries the fixes of the awesomePMC 2026-12 audit.
+- The `pmc` extra requires `awesomepmc>=1.8.0`, which carries the fixes of the awesomePMC 2026-12 audit and of its three known gap-quadrature issues.
 
 ### Fixed
 - **Every tool error now reaches the agent with its message.** Errors raised by the libraries (awesomePKF's
