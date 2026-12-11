@@ -29,6 +29,10 @@ All notable changes to this project are documented here. The format follows
   least 5 observed time steps, `.npy` accepted. Columns named `y`, `Y`, `y1`, `Y2`… are read (no longer every
   column starting with "y", such as `year`). Before, `pmc_classify(y=[null]*10)` answered "100 % class 0",
   `tmc_filter(y=[])` crashed and a missing file gave no explanation.
+- **`pmm_fit` says when X was not used**: with `method="auto"`, one missing value in x or y switches to
+  `mle_y_only` (Y only); the answer now carries an `x_ignore` field instead of dropping X silently.
+- **`n_lags` is bounded (1 to 100)** in `pmm_diagnostics` and `pmm_normality_check`: 0 gave a NaN p-value and
+  declared a correct model mis-specified; a negative value crashed.
 
 ## [0.4.0] — 2026-12-05
 

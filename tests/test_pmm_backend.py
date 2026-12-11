@@ -157,6 +157,24 @@ def test_q11_y_seul_signale_l_identifiabilite_faible():
     r = call("pmm_fit", {"y": y})
     assert r["methode"] == "mle_y_only"
     assert "FAIBLE" in r["identifiabilite"]
+    assert "x_ignore" not in r  # X non fourni : rien à signaler
+
+
+def test_x_ignore_signale_quand_auto_passe_a_y_seul():
+    """Un seul trou dans x fait passer « auto » à mle_y_only : la réponse dit que X n'a pas servi."""
+    x, y = simulate(MODERATE, 300, seed=9)
+    x[5] = None
+    r = call("pmm_fit", {"x": x, "y": y})
+    assert r["methode"] == "mle_y_only" and "NON utilisé" in r["x_ignore"]
+
+
+def test_n_lags_borne():
+    """n_lags = 0 donnait une p-valeur NaN et déclarait mal spécifié un modèle correct."""
+    x, y = simulate(MODERATE, 300, seed=10)
+    for outil, args in (("pmm_diagnostics", {**MODERATE, "x": x, "y": y}), ("pmm_normality_check", {"y": y})):
+        for lags in (0, -3, 101):
+            with pytest.raises(RuntimeError, match="n_lags"):
+                call(outil, {**args, "n_lags": lags})
 
 
 # --------------------------------------------------------------------------- Q15 / Q25 : article

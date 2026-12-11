@@ -198,9 +198,19 @@ def fit(
 ) -> dict[str, Any]:
     with guarded() as col:
         xx, yy = _xy(x, x_path, x_column, y, y_path, y_column)
+        x_ignored = None
         if method == "auto":
             method = "mle" if xx is not None and not np.isnan(xx).any() and not np.isnan(yy).any() else "mle_y_only"
+            if xx is not None and method == "mle_y_only":
+                n_nan = int(np.isnan(xx).sum() + np.isnan(yy).sum())
+                x_ignored = (
+                    f"X fourni mais NON utilisé : x et y ont {n_nan} valeur(s) manquante(s) en tout, et seule la "
+                    "méthode mle_y_only (Y seul) les traite. Pour estimer avec X, fournir des séries complètes "
+                    "(method='mle')."
+                )
         res: dict[str, Any] = {"methode": method, "n_obs": int(np.isfinite(yy).sum())}
+        if x_ignored:
+            res["x_ignore"] = x_ignored
         if method in ("moments", "mle"):
             if xx is None:
                 raise ValueError(f"La méthode '{method}' exige X observé. Fournir x, ou choisir 'mle_y_only'.")

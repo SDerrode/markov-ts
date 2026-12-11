@@ -16,6 +16,7 @@ from ...tooling import Column, Series, SeriesPath, explain
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
 
+Lags = Annotated[int, Field(ge=1, le=100, description="Retards du test de Ljung-Box.")]
 P = float  # paramètre (a, b, c, d ou e) du PMM : sens donné par pmm_check_model et markov://pmmforecast/notation
 
 NAME = "pmmforecast"
@@ -173,7 +174,7 @@ def register(mcp: MCPServer) -> None:
         y_path: SeriesPath = None,
         x_column: Column = None,
         y_column: Column = None,
-        n_lags: int = 10,
+        n_lags: Lags = 10,
         alpha: float = 0.05,
     ) -> dict[str, Any]:
         """Adéquation d'un PMM ajusté sur (X, Y) : Ljung-Box et Jarque-Bera des innovations blanchies."""
@@ -183,7 +184,7 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool(title="Contrôle de normalité d'une série")
     @explain
     def pmm_normality_check(
-        y: Series = None, y_path: SeriesPath = None, y_column: Column = None, n_lags: int = 10, alpha: float = 0.05
+        y: Series = None, y_path: SeriesPath = None, y_column: Column = None, n_lags: Lags = 10, alpha: float = 0.05
     ) -> dict[str, Any]:
         """Premier examen d'une série : asymétrie, kurtosis, Jarque-Bera, Ljung-Box, ACF(1). Gaussien (PMM)
         raisonnable, ou copules (awesomePMC) ?"""
