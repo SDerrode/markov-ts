@@ -99,3 +99,14 @@ def test_statement_numbers_from_aux():
     assert "**Remark**" in out and "Remark 7" not in out  # numéro inconnu : retiré plutôt que faux
     plain = build.clean(md, {"prop:a": "2"}, {})
     assert "**Remark 7**" in plain  # numérotation simple : celle de pandoc est conservée
+
+
+def test_extrait_centre_sur_le_mot_malgre_la_ponctuation_francaise(tmp_path):
+    """« », ’ et — disparaissaient du texte replié : l'extrait était décalé et pouvait ne plus contenir le mot."""
+    d = tmp_path / "fr"
+    d.mkdir()
+    (d / "00-x.md").write_text("« Le filtre » l’état — œuvre. " * 100 + "Le lisseur de Kalman couple. " + "x" * 600)
+    (d / "index.json").write_text(json.dumps({"id": "fr", "titre": "T", "auteurs": "A", "statut": "S",
+                                              "sections": [{"id": "00-x", "titre": "X", "caracteres": 1}]}))
+    r = documents.search(documents.load_corpus(tmp_path), "Kalman")
+    assert "Kalman" in r["resultats"][0]["extrait"]

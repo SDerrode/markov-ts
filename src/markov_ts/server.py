@@ -8,12 +8,14 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from typing import TYPE_CHECKING
 
-from mcp.server.mcpserver import MCPServer
+from . import __version__
 
-from . import __version__, documents
-from .backends import BackendStatus, discover
-from .tooling import compact_tool_schemas
+if TYPE_CHECKING:
+    from mcp.server.mcpserver import MCPServer
+
+    from .backends import BackendStatus
 
 # Claude Code passes only the first ~4 000 characters of a server's instructions to the model: everything that
 # must always be seen stays in GENERAL_INSTRUCTIONS (test_core checks its length); the details (per-library
@@ -107,6 +109,12 @@ def _ecosystem(statuses: list[BackendStatus]) -> str:
 
 
 def build_server() -> MCPServer:
+    from mcp.server.mcpserver import MCPServer
+
+    from . import documents
+    from .backends import discover
+    from .tooling import compact_tool_schemas
+
     statuses = discover()
     active = [s for s in statuses if s.available]
     instructions = DETAILED_RULES
@@ -149,7 +157,17 @@ def build_server() -> MCPServer:
     return server
 
 
-mcp = build_server()
+_server: MCPServer | None = None
+
+
+def __getattr__(name: str):
+    """``markov_ts.server.mcp`` : le serveur, construit au premier accès (``--version`` n'importe pas le SDK MCP)."""
+    global _server
+    if name == "mcp":
+        if _server is None:
+            _server = build_server()
+        return _server
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def main() -> None:
@@ -159,12 +177,16 @@ def main() -> None:
     parser.add_argument("--status", action="store_true", help="afficher les bibliothèques détectées et quitter")
     args = parser.parse_args()
     if args.status:
+        from . import documents
+        from .backends import discover
+
         for s in discover():
             print(f"{s.name:12s} {'active' if s.available else 'inactive'}  {s.reason}")
         ok, reason = documents.available()
         print(f"{'documents':12s} {'active' if ok else 'inactive'}  {reason or ', '.join(documents.load_corpus())}")
         return
     logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
+    mcp = __getattr__("mcp")
     if args.http:
         mcp.run("streamable-http", host="127.0.0.1", port=args.http)
     else:

@@ -289,3 +289,16 @@ def test_series_trop_longues_refusees(monkeypatch):
     with pytest.raises(ValueError, match="maximum de 10"):
         common.load_observations(list(range(11)), None, 1)
     assert common.load_series(list(range(10))).size == 10
+
+
+def test_demarrage_sans_importer_les_bibliotheques():
+    """Les bibliothèques (≈ 1,4 s d'import) ne sont importées qu'au premier appel d'outil ; --version n'importe
+    même pas le SDK MCP."""
+    import subprocess
+    import sys
+
+    code = ("import sys; from markov_ts import server; assert 'mcp' not in sys.modules; server.build_server(); "
+            "libs = {'pmmforecast', 'awesomepkf', 'pmcprg', 'awesometmc'}; "
+            "print(sorted({m.split('.')[0] for m in sys.modules} & libs))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert out.strip() == "[]"

@@ -6,6 +6,7 @@ défaut, dans le dossier ``corpus/`` du dépôt. Il n'est pas versionné : sans 
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -80,6 +81,17 @@ def _fold(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
 
 
+def _fold_aligned(text: str) -> str:
+    """Comme _fold, mais caractère par caractère, en gardant la longueur : les positions trouvées dans le texte
+    replié valent dans le texte original (« », ’, — disparaissent dans _fold, et décaleraient l'extrait)."""
+    return "".join(map(_fold_char, text))
+
+
+@functools.cache
+def _fold_char(c: str) -> str:
+    return _fold(c)[:1] or " "
+
+
 def _header(doc: Document) -> dict[str, Any]:
     m = doc.meta
     return {"document": doc.id, "titre": m["titre"], "auteurs": m["auteurs"], "statut": m["statut"]}
@@ -108,7 +120,7 @@ def search(docs: dict[str, Document], query: str, document: str | None = None, m
             if s["id"].endswith("references"):
                 continue
             text = (d.folder / f"{s['id']}.md").read_text(encoding="utf-8")
-            low = _fold(text)
+            low = _fold_aligned(text)
             # mots courts (« ab », « kf ») : mot entier ; sinon préfixe de mot (pluriels, flexions)
             counts = {t: len(re.findall(rf"\b{re.escape(t)}\b" if len(t) <= 3 else rf"\b{re.escape(t)}", low)) for t in terms}
             if not any(counts.values()):

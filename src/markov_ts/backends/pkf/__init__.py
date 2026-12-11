@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import importlib.metadata as md
 from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
 from ...tooling import Column, explain, package_readme
+from .. import LazyModule, installed
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -71,23 +71,11 @@ Matrix = Annotated[list[list[float]], Field(description="Liste de lignes.")]
 
 
 def available() -> tuple[bool, str]:
-    try:
-        md.distribution(DISTRIBUTION)
-    except md.PackageNotFoundError:
-        return False, "awesomepkf n'est pas installé."
-    try:
-        from awesomepkf import Linear_PKF  # noqa: F401
-        from awesomepkf.classes.linear_pks import Linear_PKS  # noqa: F401
-    except ImportError as exc:
-        return False, (
-            f"awesomepkf est installé mais inutilisable ({exc}). Il faut awesomepkf ≥ 2.18, dont le paquet "
-            "s'importe sous le nom `awesomepkf` (et non plus `prg`)."
-        )
-    return True, ""
+    return installed(DISTRIBUTION, "awesomepkf", "2.18")
 
 
 def register(mcp: MCPServer) -> None:
-    from . import core
+    core = LazyModule(f"{__package__}.core")  # bibliothèque importée au premier appel
 
     @mcp.tool(title="Modèles PKF disponibles")
     @explain

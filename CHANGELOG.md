@@ -40,6 +40,15 @@ All notable changes to this project are documented here. The format follows
   length × n_bootstrap > 20 000 000 (about 5 min for 2 000 draws on 20 000 points).
 - **A valid singular Q is accepted** by the custom linear pkf models: the positive semi-definiteness check now
   has a relative tolerance (a rank-1 Q gives a computed eigenvalue of about −3 × 10⁻¹⁸).
+- **`doc_search` excerpts are centred on the match in French documents**: « », ’ and — vanished from the
+  accent-folded text, so the excerpt was shifted (by up to hundreds of characters) and could miss the word.
+  Folding is now character by character and cached, which also makes a search about 5 times faster.
+
+### Changed
+- **Faster start**: the server no longer imports the four libraries at start-up (≈ 1.4 s of the ≈ 2.1 s); a
+  library is checked by its installed version (minimum: pmmforecast 0.25, awesomepkf 2.18, awesomepmc 1.7,
+  awesometmc 3.5) and imported at the first call of one of its tools. `markov-ts --version` no longer loads the
+  MCP SDK.
 
 ## [0.4.0] — 2026-12-05
 

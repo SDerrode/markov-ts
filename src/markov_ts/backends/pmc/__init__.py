@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import importlib.metadata as md
 from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
 from ...tooling import explain, package_readme
+from .. import LazyModule, installed
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -53,19 +53,11 @@ XPath = Annotated[str | None, Field(description="CSV (colonne X des vraies class
 
 
 def available() -> tuple[bool, str]:
-    try:
-        md.distribution(DISTRIBUTION)
-    except md.PackageNotFoundError:
-        return False, "awesomepmc n'est pas installé."
-    try:
-        from pmcprg.pmc import PMCModel, classify, ice  # noqa: F401
-    except ImportError as exc:
-        return False, f"awesomepmc est installé mais inutilisable ({exc})."
-    return True, ""
+    return installed(DISTRIBUTION, "pmcprg", "1.7.0")
 
 
 def register(mcp: MCPServer) -> None:
-    from . import core
+    core = LazyModule(f"{__package__}.core")  # bibliothèque importée au premier appel
 
     @mcp.tool(title="Modèles PMC fournis")
     @explain

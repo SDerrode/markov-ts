@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import importlib.metadata as md
 from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
 from ...tooling import explain, package_readme
+from .. import LazyModule, installed
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -61,19 +61,11 @@ Custom = Annotated[
 
 
 def available() -> tuple[bool, str]:
-    try:
-        md.distribution(DISTRIBUTION)
-    except md.PackageNotFoundError:
-        return False, "awesometmc n'est pas installé."
-    try:
-        from awesometmc.filter import GSSFilter  # noqa: F401
-    except ImportError as exc:
-        return False, f"awesometmc est installé mais inutilisable ({exc})."
-    return True, ""
+    return installed(DISTRIBUTION, "awesometmc", "3.5")
 
 
 def register(mcp: MCPServer) -> None:
-    from . import core
+    core = LazyModule(f"{__package__}.core")  # bibliothèque importée au premier appel
 
     @mcp.tool(title="Modèles TMC disponibles")
     @explain

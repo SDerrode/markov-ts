@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 from pydantic import Field
 
 from ...tooling import Column, Series, SeriesPath, explain
+from .. import LazyModule, installed
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -61,19 +62,7 @@ doi:10.1109/TPAMI.2003.1195998.
 
 
 def available() -> tuple[bool, str]:
-    try:
-        md.distribution(DISTRIBUTION)
-    except md.PackageNotFoundError:
-        return False, "pmmforecast n'est pas installé."
-    try:
-        from pmmforecast.analysis import TheoreticalMSE  # noqa: F401
-        from pmmforecast.inference import PMMFilter1D  # noqa: F401
-    except ImportError as exc:
-        return False, (
-            f"pmmforecast {md.version(DISTRIBUTION)} est installé mais inutilisable ({exc}). "
-            "Il faut pmmforecast ≥ 0.25, dont le paquet s'importe sous le nom `pmmforecast` (et non plus `prg`)."
-        )
-    return True, ""
+    return installed(DISTRIBUTION, "pmmforecast", "0.25")
 
 
 def _repo_file(*parts: str) -> Path | None:
@@ -100,7 +89,7 @@ def _doc(*parts: str, metadata_fallback: bool = False) -> str:
 
 
 def register(mcp: MCPServer) -> None:
-    from . import core
+    core = LazyModule(f"{__package__}.core")  # bibliothèque importée au premier appel
 
 
     @mcp.tool(title="Modèles PMM de référence")
