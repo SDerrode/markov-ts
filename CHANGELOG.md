@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The `pmc` extra requires `awesomepmc>=1.7.2`, which carries the fixes of the awesomePMC 2026-12 audit.
+
 ### Fixed
 - **Every tool error now reaches the agent with its message.** Errors raised by the libraries (awesomePKF's
   `ParamError`, `NumericalError`…), a missing file or an output folder that cannot be written used to come back
