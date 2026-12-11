@@ -18,6 +18,14 @@ OUTPUT_DIR = Path(os.environ.get("MARKOV_TS_OUTPUT", Path.cwd() / "markov_ts_out
 
 # Taille au-delà de laquelle on n'inclut plus les tableaux complets dans la réponse JSON.
 MAX_INLINE = 200
+# Longueur maximale d'une série fournie (liste ou fichier) : au-delà, un appel bloquerait le serveur trop longtemps.
+MAX_LEN = 1_000_000
+
+
+def _check_length(n: int, name: str) -> None:
+    if n > MAX_LEN:
+        raise ValueError(f"{name} : {n} instants, au-delà du maximum de {MAX_LEN:,} pour un appel interactif "
+                         "(sous-échantillonner ou découper la série).".replace(",", " "))
 
 
 def load_series(
@@ -66,6 +74,7 @@ def load_series(
                 col = column
             arr = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
     arr = np.asarray(arr, dtype=float).ravel()
+    _check_length(arr.size, name)
     if np.isinf(arr).any():
         raise ValueError(f"{name} : contient des valeurs infinies.")
     if np.isfinite(arr).sum() < 5:
@@ -126,6 +135,7 @@ def load_observations(data: Sequence[Any] | None, path: str | None, dim: int, na
     arr = arr.reshape(-1, 1) if arr.ndim == 1 else arr
     if arr.shape[1] != dim:
         raise ValueError(f"{name} : {arr.shape[1]} composante(s) par instant, le modèle en attend {dim}.")
+    _check_length(arr.shape[0], name)
     if np.isinf(arr).any():
         raise ValueError(f"{name} : contient des valeurs infinies.")
     if np.isfinite(arr).any(axis=1).sum() < 5:

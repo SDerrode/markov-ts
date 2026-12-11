@@ -84,7 +84,8 @@ def _custom_linear(A, Q, dim_x: int, dim_y: int):
     if np.max(np.abs(np.linalg.eigvals(A))) >= 1:
         raise ValueError("A n'est pas stable (rayon spectral ≥ 1) : le modèle n'est pas stationnaire.")
     Qs = 0.5 * (Q + Q.T)
-    if np.min(np.linalg.eigvalsh(Qs)) < 0:
+    eig = np.linalg.eigvalsh(Qs)
+    if eig.min() < -1e-12 * max(1.0, np.abs(eig).max()):  # tolérance : une Q singulière valide donne ≈ -1e-18
         raise ValueError("Q n'est pas semi-définie positive.")
     m = LinearAmQ(dim_x, dim_y, A=A, mQ=Qs + 1e-9 * np.eye(dz), mz0=np.zeros((dz, 1)), Pz0=np.eye(dz), pairwiseModel=True)
     kw = m.get_params().copy()
@@ -211,6 +212,9 @@ def compare_filters(
             filters = ["pkf"]
         else:
             filters = filters or (["epkf", "upkf", "ppf"] if getattr(p, "pairwiseModel", False) else ["epkf", "upkf", "ppf", "ukf", "pf"])
+        if N * n_seeds * len(filters) > 1_000_000:
+            raise ValueError("Comparaison trop longue : réduire N, n_seeds ou le nombre de filtres "
+                             "(N × n_seeds × filtres ≤ 1 000 000).")
         if any(f in ("ppf", "pf") for f in filters) and N * n_particles * n_seeds > 10_000_000:
             raise ValueError("Filtre particulaire trop coûteux : réduire N, n_particles ou n_seeds "
                              "(N × n_particles × n_seeds ≤ 10 000 000).")
@@ -369,6 +373,9 @@ def smooth_nonlinear(
                 raise ValueError(f"Lisseur inconnu : {sm!r}. Choix : {', '.join(NONLINEAR_SMOOTHERS)}.")
         if "uks" in smoothers and pairwise:
             raise ValueError("Le lisseur UKS classique ne s'applique pas à un modèle couple : utiliser epks, upks ou pps.")
+        if N * n_seeds * len(smoothers) > 500_000:
+            raise ValueError("Comparaison trop longue : réduire N, n_seeds ou le nombre de lisseurs "
+                             "(N × n_seeds × lisseurs ≤ 500 000).")
         if "pps" in smoothers and N * n_particles**2 * n_seeds > 100_000_000:
             raise ValueError("Lisseur particulaire trop coûteux (O(N·n_p²) par simulation) : réduire N, n_particles "
                              "ou n_seeds (N × n_particles² × n_seeds ≤ 100 000 000).")
@@ -543,6 +550,9 @@ def filter_observations(
         }
         if filter not in makers:
             raise ValueError(f"Filtre inconnu : {filter!r}. Choix : {', '.join(makers)}.")
+        if filter == "ppf" and Y.size * n_particles > 10_000_000:
+            raise ValueError("Filtre particulaire trop coûteux : réduire la série ou n_particles "
+                             "(longueur × n_particles ≤ 10 000 000).")
         n_nan = int(np.isnan(Y).sum())
         if n_nan and filter != "pkf":
             raise ValueError(

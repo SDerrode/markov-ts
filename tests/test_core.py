@@ -277,3 +277,15 @@ def test_load_observations_colonnes_y_et_controles(tmp_path):
     np.save(tmp_path / "o.npy", np.zeros((6, 2, 2)))
     with pytest.raises(ValueError, match="3 dimensions"):
         load_observations(None, str(tmp_path / "o.npy"), 2)
+
+
+def test_series_trop_longues_refusees(monkeypatch):
+    """Une série démesurée est refusée avant tout calcul, dans les deux chargeurs."""
+    from markov_ts import common
+
+    monkeypatch.setattr(common, "MAX_LEN", 10)
+    with pytest.raises(ValueError, match="maximum de 10"):
+        common.load_series(list(range(11)))
+    with pytest.raises(ValueError, match="maximum de 10"):
+        common.load_observations(list(range(11)), None, 1)
+    assert common.load_series(list(range(10))).size == 10

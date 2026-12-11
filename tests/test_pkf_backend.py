@@ -234,3 +234,23 @@ def test_les_reproductions_ne_coupent_pas_les_avertissements_des_autres_outils()
     # les fonctions décorées restent envoyables aux processus de calcul
     for fn in (tsp.illustration_one, tsp.multip_one, tsp.backaction_one, spl.run_case):
         assert pickle.loads(pickle.dumps(fn)) is fn
+
+
+def test_q_singuliere_valide_acceptee():
+    """Q de rang 1 (0,3 × 0,147 = 0,21²) : sa plus petite valeur propre calculée vaut ≈ -3e-18, pas un vrai négatif."""
+    lin = {"A": [[0.6, 0.2], [0.3, 0.4]], "Q": [[0.3, 0.21], [0.21, 0.147]], "dim_x": 1, "dim_y": 1}
+    r = call("pkf_filter", {"linear": lin, "y": [0.1, 0.2, 0.3, -0.2, 0.5, 0.4]})
+    assert r["filtre"] == "pkf"
+    lin["Q"] = [[0.3, 0.3], [0.3, 0.1]]  # vraiment indéfinie
+    with pytest.raises(RuntimeError, match="semi-définie positive"):
+        call("pkf_filter", {"linear": lin, "y": [0.1, 0.2, 0.3, -0.2, 0.5, 0.4]})
+
+
+def test_appels_trop_longs_refuses_avant_calcul():
+    m = "model_x1_y1_SinCoupling_pairwise"
+    with pytest.raises(RuntimeError, match="longueur × n_particles"):
+        call("pkf_filter", {"model": m, "y": [0.1] * 2000, "filter": "ppf", "n_particles": 10_000})
+    with pytest.raises(RuntimeError, match="N × n_seeds × filtres"):
+        call("pkf_compare_filters", {"model": m, "N": 50_000, "n_seeds": 50, "filters": ["epkf"]})
+    with pytest.raises(RuntimeError, match="N × n_seeds × lisseurs"):
+        call("pkf_smooth_nonlinear", {"model": m, "N": 20_000, "n_seeds": 30, "smoothers": ["epks"]})

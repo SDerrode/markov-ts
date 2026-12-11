@@ -287,3 +287,9 @@ def test_x_renvoye_par_defaut_avec_sa_condition_de_validite():
     _, y = simulate(MODERATE, 300, seed=12)
     p = call("pmm_forecast", {**MODERATE, "y": y, "horizon": 5})
     assert len(p["x_prevu_reduit"]) == 5 and "mle_y_only" in p["x_valable_si"]
+
+
+def test_bootstrap_trop_long_refuse_avant_calcul():
+    x, y = simulate(MODERATE, 20_000, seed=11)
+    with pytest.raises(RuntimeError, match="Bootstrap trop long"):
+        call("pmm_lrt_hmm_vs_pmm", {"x": x, "y": y, "n_bootstrap": 2000})

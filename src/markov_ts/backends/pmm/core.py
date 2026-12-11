@@ -280,6 +280,9 @@ def lrt_hmm_vs_pmm(
             )
         _require_complete(xx, "x")
         _require_complete(yy, "y")
+        if n_bootstrap * xx.size > 20_000_000:
+            raise ValueError(f"Bootstrap trop long : {n_bootstrap} tirages sur {xx.size} points (longueur × n_bootstrap "
+                             "≤ 20 000 000, soit quelques minutes) ; réduire n_bootstrap ou se fier au χ² (série longue).")
         r = likelihood_ratio_test_hmm_vs_pmm(xx, yy)
         res: dict[str, Any] = {
             "statistique": r.statistic,

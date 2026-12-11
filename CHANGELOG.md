@@ -33,6 +33,13 @@ All notable changes to this project are documented here. The format follows
   `mle_y_only` (Y only); the answer now carries an `x_ignore` field instead of dropping X silently.
 - **`n_lags` is bounded (1 to 100)** in `pmm_diagnostics` and `pmm_normality_check`: 0 gave a NaN p-value and
   declared a correct model mis-specified; a negative value crashed.
+- **Calls that would block the server are refused before computing** (the server answers one call at a time):
+  series of more than 1 000 000 points in every loader; `pkf_filter` with PPF when length × n_particles >
+  10 000 000 (10 000 particles cost about 70 ms per step); `pkf_compare_filters` when N × n_seeds × filters >
+  1 000 000 and `pkf_smooth_nonlinear` when N × n_seeds × smoothers > 500 000; `pmm_lrt_hmm_vs_pmm` when
+  length × n_bootstrap > 20 000 000 (about 5 min for 2 000 draws on 20 000 points).
+- **A valid singular Q is accepted** by the custom linear pkf models: the positive semi-definiteness check now
+  has a relative tolerance (a rank-1 Q gives a computed eigenvalue of about −3 × 10⁻¹⁸).
 
 ## [0.4.0] — 2026-12-05
 
