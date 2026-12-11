@@ -254,3 +254,10 @@ def test_appels_trop_longs_refuses_avant_calcul():
         call("pkf_compare_filters", {"model": m, "N": 50_000, "n_seeds": 50, "filters": ["epkf"]})
     with pytest.raises(RuntimeError, match="N × n_seeds × lisseurs"):
         call("pkf_smooth_nonlinear", {"model": m, "N": 20_000, "n_seeds": 30, "smoothers": ["epks"]})
+
+
+def test_filtres_classiques_refuses_sur_modele_couple():
+    """UKF et PF ne s'appliquent pas à un modèle couple : refus clair au lieu de lignes « echec » à chaque graine."""
+    with pytest.raises(RuntimeError, match="ukf, pf ne s'appliquent pas à un modèle couple"):
+        call("pkf_compare_filters", {"model": "model_x1_y1_SinCoupling_pairwise", "N": 50, "n_seeds": 1,
+                                     "filters": ["epkf", "ukf", "pf"]})

@@ -228,7 +228,7 @@ def fit(
                     se, _ = compute_standard_errors(neg_log_likelihood_xy, theta, (xs, ys))
                     ci = confidence_intervals(theta, se, alpha=alpha)
                     res["erreurs_standard"] = dict(zip(PARAM_NAMES, to_list(se), strict=True))
-                    res[f"intervalles_confiance_{int(100 * (1 - alpha))}pct"] = {
+                    res[f"intervalles_confiance_{100 * (1 - alpha):g}pct"] = {
                         k: to_list(ci[i]) for i, k in enumerate(PARAM_NAMES)
                     }
                 except np.linalg.LinAlgError:

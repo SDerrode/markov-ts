@@ -293,3 +293,13 @@ def test_bootstrap_trop_long_refuse_avant_calcul():
     x, y = simulate(MODERATE, 20_000, seed=11)
     with pytest.raises(RuntimeError, match="Bootstrap trop long"):
         call("pmm_lrt_hmm_vs_pmm", {"x": x, "y": y, "n_bootstrap": 2000})
+
+
+def test_alpha_borne_et_etiquette_exacte():
+    """alpha = 0,025 donne un intervalle à 97,5 % (et non « 97pct ») ; alpha hors de ]0, 1[ est refusé."""
+    x, y = simulate(MODERATE, 2000, seed=12)
+    r = call("pmm_fit", {"x": x, "y": y, "method": "mle", "alpha": 0.025})
+    assert "intervalles_confiance_97.5pct" in r
+    for a in (0, 1, 1.5, -0.1):
+        with pytest.raises(RuntimeError, match="alpha"):
+            call("pmm_normality_check", {"y": y, "alpha": a})

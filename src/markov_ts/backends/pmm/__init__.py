@@ -17,6 +17,7 @@ from .. import LazyModule, installed
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
 
+Alpha = Annotated[float, Field(gt=0, lt=1, description="Niveau du test ou de l'intervalle (0,05 = 95 %).")]
 Lags = Annotated[int, Field(ge=1, le=100, description="Retards du test de Ljung-Box.")]
 P = float  # paramètre (a, b, c, d ou e) du PMM : sens donné par pmm_check_model et markov://pmmforecast/notation
 
@@ -128,7 +129,7 @@ def register(mcp: MCPServer) -> None:
         x_column: Column = None,
         method: Annotated[str, Field(description="auto, moments, mle (X et Y) ou mle_y_only (Y seul, trous permis).")] = "auto",
         n_restarts: Annotated[int, Field(ge=1, le=50)] = 5,
-        alpha: float = 0.05,
+        alpha: Alpha = 0.05,
     ) -> dict[str, Any]:
         """Estime (a,b,c,d,e). X et Y : maximum de vraisemblance, erreurs standard, IC. Y seul : vraisemblance de
         Kalman, paramètres faiblement identifiables."""
@@ -145,7 +146,7 @@ def register(mcp: MCPServer) -> None:
         x_column: Column = None,
         y_column: Column = None,
         n_bootstrap: Annotated[int, Field(ge=0, le=2000, description="0 = χ² seul ; ≥ 200 si la série est courte.")] = 0,
-        alpha: float = 0.05,
+        alpha: Alpha = 0.05,
         seed: int = 0,
     ) -> dict[str, Any]:
         """Test du rapport de vraisemblance HMM (H0) contre PMM (H1), X et Y observés : statistique, p-valeur
@@ -164,7 +165,7 @@ def register(mcp: MCPServer) -> None:
         x_column: Column = None,
         y_column: Column = None,
         n_lags: Lags = 10,
-        alpha: float = 0.05,
+        alpha: Alpha = 0.05,
     ) -> dict[str, Any]:
         """Adéquation d'un PMM ajusté sur (X, Y) : Ljung-Box et Jarque-Bera des innovations blanchies."""
         return core.diagnostics(a, b, c, d, e, x, y, x_path, y_path, x_column, y_column, n_lags, alpha)
@@ -173,7 +174,7 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool(title="Contrôle de normalité d'une série")
     @explain
     def pmm_normality_check(
-        y: Series = None, y_path: SeriesPath = None, y_column: Column = None, n_lags: Lags = 10, alpha: float = 0.05
+        y: Series = None, y_path: SeriesPath = None, y_column: Column = None, n_lags: Lags = 10, alpha: Alpha = 0.05
     ) -> dict[str, Any]:
         """Premier examen d'une série : asymétrie, kurtosis, Jarque-Bera, Ljung-Box, ACF(1). Gaussien (PMM)
         raisonnable, ou copules (awesomePMC) ?"""

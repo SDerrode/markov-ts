@@ -43,6 +43,11 @@ All notable changes to this project are documented here. The format follows
 - **`doc_search` excerpts are centred on the match in French documents**: « », ’ and — vanished from the
   accent-folded text, so the excerpt was shifted (by up to hundreds of characters) and could miss the word.
   Folding is now character by character and cached, which also makes a search about 5 times faster.
+- **`pkf_compare_filters` refuses the classical filters `ukf` and `pf` on a pairwise model** with a clear
+  message, as `pkf_smooth_nonlinear` does for `uks`; it used to report them as numerical failures ("echec")
+  on every seed.
+- **`alpha` is bounded to ]0, 1[ in the pmmforecast tools**, and the confidence-interval label is exact:
+  `alpha=0.025` gives `intervalles_confiance_97.5pct` (it was `…_97pct`).
 
 ### Changed
 - **Faster start**: the server no longer imports the four libraries at start-up (≈ 1.4 s of the ≈ 2.1 s); a

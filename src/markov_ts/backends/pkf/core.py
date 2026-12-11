@@ -211,7 +211,11 @@ def compare_filters(
         if kind == "lineaire":
             filters = ["pkf"]
         else:
-            filters = filters or (["epkf", "upkf", "ppf"] if getattr(p, "pairwiseModel", False) else ["epkf", "upkf", "ppf", "ukf", "pf"])
+            pairwise = bool(getattr(p, "pairwiseModel", False))
+            filters = filters or (["epkf", "upkf", "ppf"] if pairwise else ["epkf", "upkf", "ppf", "ukf", "pf"])
+            if pairwise and (classic := [f for f in filters if f in ("ukf", "pf")]):
+                raise ValueError(f"Les filtres classiques {', '.join(classic)} ne s'appliquent pas à un modèle couple : "
+                                 "utiliser epkf, upkf ou ppf.")
         if N * n_seeds * len(filters) > 1_000_000:
             raise ValueError("Comparaison trop longue : réduire N, n_seeds ou le nombre de filtres "
                              "(N × n_seeds × filtres ≤ 1 000 000).")
