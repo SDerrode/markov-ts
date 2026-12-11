@@ -62,10 +62,24 @@ def _params_from_dict(d: dict[str, Any]):
     return NGHMSMParams.from_model(_as_model(d)) if not validate_ngh_msm(g) else g
 
 
+MAX_K = 20  # régimes d'un modèle personnalisé
+MAX_DIM = 50  # dimensions q (état) et s (observation)
+
+
 def _custom_dict(custom: dict[str, Any]) -> dict[str, Any]:
     """Modèle fourni par l'utilisateur : blocs libres (C, D, Σ_U, Δ, Σ_V) et, en option, A et B."""
     try:
         K, q, s = int(custom["K"]), int(custom["q"]), int(custom["s"])
+        # contrôles de taille AVANT toute allocation : un K, q ou s démesuré épuiserait la mémoire du serveur
+        if not (1 <= K <= MAX_K and 1 <= q <= MAX_DIM and 1 <= s <= MAX_DIM):
+            raise ValueError(f"Il faut 1 ≤ K ≤ {MAX_K} régimes et 1 ≤ q, s ≤ {MAX_DIM} (reçu K={K}, q={q}, s={s}).")
+        lists = ["C_list", "D_list", "Sigma_U_list", "Delta_list", "Sigma_V_list"]
+        lists += [k for k in ("A_list", "B_list") if k in custom]
+        for key in lists:
+            if not isinstance(custom[key], list) or len(custom[key]) != K:
+                raise ValueError(f"{key} doit être une liste de K = {K} matrices.")
+        if np.shape(custom["P"]) != (K, K):
+            raise ValueError(f"P doit être une matrice K × K = {K} × {K} (reçu {np.shape(custom['P'])}).")
         arr = lambda key: [np.atleast_2d(np.asarray(m, dtype=float)) for m in custom[key]]  # noqa: E731
         d: dict[str, Any] = {
             "K": K, "q": q, "s": s, "P": np.asarray(custom["P"], dtype=float),

@@ -70,6 +70,16 @@ def test_modele_lineaire_personnalise_et_filtrage():
     assert r["filtre"] == "pkf" and r["n_manquants"] == 1
 
 
+def test_valeurs_manquantes_refusees_par_les_filtres_non_lineaires():
+    """Seul Linear_PKF traite les valeurs manquantes : les autres filtres les refusent avec un message clair."""
+    y = [0.1, None, 0.3, -0.2, 0.5, 0.4]
+    for filtre in ("auto", "upkf", "epkf"):
+        with pytest.raises(RuntimeError, match="valeur\\(s\\) manquante\\(s\\).*pkf"):
+            call("pkf_filter", {"model": "model_x1_y1_SinCoupling_pairwise", "y": y, "filter": filtre})
+    r = call("pkf_filter", {"model": "model_x1_y1_SinCoupling_pairwise", "y": [0.1, 0.2, 0.3, -0.2, 0.5, 0.4]})
+    assert r["filtre"] == "upkf" and "note" not in r
+
+
 def test_modele_instable_refuse():
     with pytest.raises(RuntimeError, match="stable"):
         call("pkf_simulate", {"linear": {"A": [[1.1, 0.0], [0.0, 0.5]], "Q": Q, "dim_x": 1, "dim_y": 1}})

@@ -552,6 +552,12 @@ def filter_observations(
         }
         if filter not in makers:
             raise ValueError(f"Filtre inconnu : {filter!r}. Choix : {', '.join(makers)}.")
+        n_nan = int(np.isnan(Y).sum())
+        if n_nan and filter != "pkf":
+            raise ValueError(
+                f"{n_nan} valeur(s) manquante(s) : seul le filtre pkf, sur un modèle linéaire, les traite (par "
+                f"prédiction seule). Le filtre {filter} demande une série complète : retirer ou combler ces valeurs."
+            )
         data = [(k, None, np.array([[v]])) for k, v in enumerate(Y)]
         f = makers[filter]()
         out = f.process_N_data(None, data_generator=iter(data))
@@ -559,13 +565,14 @@ def filter_observations(
         cols = {f"E_x{i + 1}": E[:, i] for i in range(E.shape[1])}
         res = {
             "fichier": save_table("pkf_filtrage", cols), "modele": name, "filtre": filter, "N": int(len(Y)),
-            "n_manquants": int(np.isnan(Y).sum()),
+            "n_manquants": n_nan,
             "E_X_derniers": to_list(E[-5:].ravel()),
-            "note": "Les valeurs manquantes (null) sont traitées par prédiction seule.",
             "source": "awesomepkf",
             "articles": [PAPER_NL],
             "logiciel": SOFTWARE,
         }
+        if n_nan:
+            res["note"] = "Les valeurs manquantes (null) sont traitées par prédiction seule."
         fg.attach(res, lambda: fg.timeseries("pkf_filtrage", f"Filtrage ({filter}) : {name}", [
             fg.Panel([fg.Line(Y, color=fg.PALETTE[1])], ylabel="y (observé)"),
             fg.Panel([fg.Line(E[:, i], f"E[x{i + 1} | Y_1..n]", color=fg.PALETTE[i % len(fg.PALETTE)]) for i in range(min(4, E.shape[1]))],

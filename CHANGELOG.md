@@ -16,6 +16,12 @@ All notable changes to this project are documented here. The format follows
   the logger level is restored after each computation.
 - **awesomePMC reads the true classes from the `X` column whatever its case** (or from the only column of
   the file). A file `n,x` used to be read from its index column, giving an error rate near 1.
+- **`pkf_filter` with missing values and a non-linear filter** (including the default UPKF) now explains that
+  only the `pkf` filter on a linear model handles them; it used to crash inside the library. The note on
+  missing values only appears when there are some.
+- **A custom awesomeTMC model is size-checked before any matrix is built**: 1 ≤ K ≤ 20, 1 ≤ q, s ≤ 50, lists of
+  K matrices, P of shape K × K. A huge `q` used to allocate memory (≈ 20 GB per regime for q = 50 000) before
+  being rejected.
 
 ## [0.4.0] — 2026-12-05
 

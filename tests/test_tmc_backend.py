@@ -125,3 +125,14 @@ def test_q26_reproduction_tac_famille_m_complete():
 def test_reproduction_tac_arguments_invalides():
     with pytest.raises(RuntimeError, match="famille"):
         call("tmc_reproduce_tac", {"famille": "Z"})
+
+
+def test_modele_personnalise_demesure_refuse_avant_allocation():
+    """Tailles et longueurs de listes vérifiées avant de construire la moindre matrice."""
+    base = _non_ab_model()
+    with pytest.raises(RuntimeError, match="q, s ≤ 50"):
+        call("tmc_describe_model", {"custom": base | {"q": 50_000}})
+    with pytest.raises(RuntimeError, match="C_list doit être une liste de K = 2"):
+        call("tmc_describe_model", {"custom": base | {"C_list": base["C_list"][:1]}})
+    with pytest.raises(RuntimeError, match="P doit être une matrice K × K"):
+        call("tmc_describe_model", {"custom": base | {"P": [[1.0]]}})
