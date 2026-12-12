@@ -1,6 +1,6 @@
 """Façade « agent » d'awesomePKF : filtres et lisseurs de Kalman couples, linéaires et non linéaires.
 
-Import ``awesomepkf`` (distribution ``awesomepkf`` ≥ 2.18 ; le paquet s'appelait ``prg`` avant).
+Import ``awesomepkf`` (distribution ``awesomepkf`` ≥ 2.19 ; le paquet s'appelait ``prg`` avant).
 """
 
 from __future__ import annotations
@@ -881,11 +881,21 @@ def reproduce_tsp(experience: str = "illustration", n_seeds: int = 30) -> dict[s
                              "= UKF sur le modèle augmenté (points sigma dans R⁴ au lieu de R³ pour l'UPKF)")
             res["resultats"] = table
             res["lecture"] = "Un filtre bien calibré a un NEES moyen proche de 1 (dimension de x) ; NEES ≫ 1 : filtre trop confiant."
+            res["ecart_manuscrit"] = (
+                "Écart attendu avec la Table IV du manuscrit, pour l'UKF augmenté seulement : le manuscrit donne un NEES "
+                "moyen de 2,106 / 1,614 / 1,151 / 1,078 (σ_{v^y} = 0,1 / 0,316 / 0,707 / 1), ici ≈ 1 comme l'EPKF et "
+                "l'UPKF. Cause : jusqu'à awesomePKF 2.18, NonLinear_UKF traitait tout bruit comme additif et perdait le "
+                "facteur (1 + x²) du bruit de y (variance prédite de y environ 100 fois trop petite) ; awesomePKF 2.19 "
+                "applique l'UKF augmenté exact sur les bruits non additifs. Les valeurs publiées de l'UKF augmenté "
+                "viennent de ce défaut et non du modèle : ce n'est pas une erreur de reproduction. Les valeurs de l'EPKF "
+                "et de l'UPKF, elles, doivent concorder avec le manuscrit."
+            )
             fg.attach(res, lambda: _tsp_sweep_figure(
                 "tsp_multiplicatif", f"Article TSP, Fig. 2 : bruit multiplicatif ({n_seeds} graines, N = {tsp.N})",
                 [r["sigma_vy"] for r in table], table, "sigma_vy", r"$\sigma_{v^y}$", filters, log=False),
                 "À gauche la MSE, à droite le NEES moyen, en fonction de l'écart type σ_{v^y} du bruit d'observation ; "
-                "bandes : ± 1 écart type sur les graines ; pointillé : NEES idéal 1. EPKF et UPKF sont superposés.")
+                "bandes : ± 1 écart type sur les graines ; pointillé : NEES idéal 1. Les trois filtres sont superposés "
+                "(voir « ecart_manuscrit » pour l'UKF augmenté).")
         else:
             rows = tsp.run_parallel(tsp.backaction_one, [(b, s) for b in tsp.B_VALUES for s in range(n_seeds)], workers)
             filters = ("EPKF", "UPKF", "EKF-naif")

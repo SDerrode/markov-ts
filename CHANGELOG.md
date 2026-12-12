@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] — 2026-12-12
+
+### Changed
+- **Extras follow the current libraries**: `awesomepkf>=2.19`, `awesometmc>=4.1`, `pmmforecast>=0.25.2`. The
+  server also checks awesomepkf ≥ 2.19 and awesometmc ≥ 4.1 at start-up. awesomeTMC 4.0 only removed two
+  command-line modules that markov-ts does not use.
+- **`pkf_reproduce_tsp`, multiplicative experiment: the augmented UKF no longer matches Table IV of the
+  manuscript, and the answer says why** (new field `ecart_manuscrit`). Up to awesomePKF 2.18, `NonLinear_UKF`
+  treated every noise as additive and dropped the factor (1 + x²) on the noise of y. With the exact augmented
+  UKF of awesomePKF 2.19, its mean NEES is ≈ 1 like EPKF and UPKF (0.986 / 0.999 / 0.999 / 0.999 for
+  σ_{v^y} = 0.1 / 0.316 / 0.707 / 1), instead of the published 2.106 / 1.614 / 1.151 / 1.078. EPKF and UPKF
+  still match the manuscript.
+
 ## [0.4.1] — 2026-12-11
 
 ### Changed

@@ -210,11 +210,13 @@ def test_tsp_arguments_invalides():
 
 @pytest.mark.slow
 def test_tsp_multiplicatif_complet():
-    """Table IV : NEES moyen de l'UKF augmenté 2,106 / 1,614 / 1,151 / 1,078 ; EPKF 0,986 puis 0,999."""
+    """Table IV : EPKF 0,986 puis UPKF 0,999 comme le manuscrit. L'UKF augmenté (2,106 … 1,078 dans le manuscrit,
+    obtenus avec le défaut de bruit additif d'awesomePKF ≤ 2.18) est corrigé depuis awesomePKF 2.19 : NEES ≈ 1."""
     r = call("pkf_reproduce_tsp", {"experience": "multiplicatif"})
     rows = {row["sigma_vy"]: row for row in r["resultats"]}
-    for s, v in ((0.1, 2.106), (0.316, 1.614), (0.707, 1.151), (1.0, 1.078)):
+    for s, v in ((0.1, 0.986), (0.316, 0.999), (0.707, 0.999), (1.0, 0.999)):
         assert rows[s]["nees_UKF-aug"]["moyenne"] == pytest.approx(v, abs=1e-3)
+    assert "2,106" in r["ecart_manuscrit"] and "2.19" in r["ecart_manuscrit"]
     assert rows[0.1]["nees_EPKF"]["moyenne"] == pytest.approx(0.986, abs=1e-3)
     assert rows[0.316]["nees_UPKF"]["moyenne"] == pytest.approx(0.999, abs=1e-3)
 

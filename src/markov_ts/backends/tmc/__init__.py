@@ -61,7 +61,7 @@ Custom = Annotated[
 
 
 def available() -> tuple[bool, str]:
-    return installed(DISTRIBUTION, "awesometmc", "3.5")
+    return installed(DISTRIBUTION, "awesometmc", "4.1")
 
 
 def register(mcp: MCPServer) -> None:

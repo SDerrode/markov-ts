@@ -71,7 +71,7 @@ Matrix = Annotated[list[list[float]], Field(description="Liste de lignes.")]
 
 
 def available() -> tuple[bool, str]:
-    return installed(DISTRIBUTION, "awesomepkf", "2.18")
+    return installed(DISTRIBUTION, "awesomepkf", "2.19")
 
 
 def register(mcp: MCPServer) -> None:
